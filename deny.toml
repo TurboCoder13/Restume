@@ -12,20 +12,10 @@ targets = []
 all-features = false
 
 [advisories]
-# .osv-scanner.toml is the canonical exception record: it carries the expiry
-# date and the reachability argument for every entry below, and OSV enforces
-# the expiry on every full check. cargo-deny has no expiry field, so each entry
-# here is a mirror and must be deleted in the same commit as its OSV twin
-# (same rule as .cargo/audit.toml).
+# cargo-deny checks unmaintained notices on direct dependencies by default.
+# Only chrono is direct. OSV checks all seven notices and enforces their
+# expiry dates. Remove this mirror when the corresponding OSV entry clears.
 ignore = [
-  { id = "RUSTSEC-2024-0320", reason = "yaml-rust unmaintained via syntect 5.3.0 (latest); no fixed version. Mirror of .osv-scanner.toml (expires 2027-03-31)." },
-  { id = "RUSTSEC-2025-0141", reason = "bincode 1.x unmaintained via syntect 5.3.0 (latest); no fixed version. Mirror of .osv-scanner.toml (expires 2027-03-31)." },
-  { id = "RUSTSEC-2024-0436", reason = "paste unmaintained via hayagriva 0.10.1 / biblatex 0.12.0 (latest); no fixed version. Mirror of .osv-scanner.toml (expires 2026-12-31)." },
-  { id = "RUSTSEC-2026-0194", reason = "quick-xml 0.38.4 via citationberg 0.7.0 (latest, pins ^0.38); no 0.38.x patch. Mirror of .osv-scanner.toml (expires 2026-12-30)." },
-  { id = "RUSTSEC-2026-0195", reason = "quick-xml 0.38.4 via citationberg 0.7.0 (latest, pins ^0.38); no 0.38.x patch. Mirror of .osv-scanner.toml (expires 2026-12-30)." },
-  { id = "RUSTSEC-2026-0192", reason = "ttf-parser 0.25.1 unmaintained (latest) across the typst/resvg text stack; no fixed version. Mirror of .osv-scanner.toml (expires 2027-06-30)." },
-  { id = "RUSTSEC-2026-0206", reason = "rustybuzz 0.20.1 unmaintained (latest) across the typst/resvg text stack; no fixed version. Mirror of .osv-scanner.toml (expires 2027-06-30)." },
-  { id = "RUSTSEC-2024-0449", reason = "unsafe-libyaml unmaintained via serde_yaml 0.9.34+deprecated from typst-library 0.15.1 and hayagriva 0.10.1; no fixed version. Mirror of .osv-scanner.toml (expires 2026-12-31)." },
   { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained, direct dependency of the render, server and utils crates and transitive via sqlx; 0.4.46 is the latest release and the advisory lists no fixed version. Mirror of .osv-scanner.toml (expires 2027-03-31)." },
 ]
 
@@ -68,3 +58,6 @@ wildcards = "allow"
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+# Only the upstream quick-xml fix pinned in the workspace manifest.
+allow-git = ["https://github.com/typst/citationberg"]
+required-git-spec = "rev"

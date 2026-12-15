@@ -102,13 +102,13 @@ done
 rm -rf "$legal_staging"
 
 echo "Checking web UI"
-if ! curl -sf --max-time "$CURL_TIMEOUT" "http://127.0.0.1:${PORT}/" | grep -qi "rustume"; then
+if ! curl -sf --max-time "$CURL_TIMEOUT" "http://127.0.0.1:${PORT}/" | grep -i "rustume" >/dev/null; then
 	echo "Expected home page to contain 'Rustume'" >&2
 	exit 1
 fi
 
 echo "Checking Swagger UI"
-if ! curl -sf --max-time "$CURL_TIMEOUT" "http://127.0.0.1:${PORT}/swagger-ui/" | grep -qi "swagger"; then
+if ! curl -sf --max-time "$CURL_TIMEOUT" "http://127.0.0.1:${PORT}/swagger-ui/" | grep -i "swagger" >/dev/null; then
 	echo "Expected Swagger UI to load" >&2
 	exit 1
 fi

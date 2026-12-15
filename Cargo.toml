@@ -156,3 +156,8 @@ sentry = { version = "0.49.0", default-features = false, features = [
 sentry-tower = { version = "0.49.0", default-features = false, features = [
   "http",
 ] }
+
+# Drop this patch when citationberg publishes typst/citationberg#44.
+# The upstream fix replaces quick-xml 0.38 (RUSTSEC-2026-0194 and -0195).
+[patch.crates-io]
+citationberg = { git = "https://github.com/typst/citationberg", rev = "06a591e2f237d25e1dfdedac3f3d1494c496c52d" }

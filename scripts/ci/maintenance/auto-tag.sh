@@ -119,7 +119,7 @@ create-push)
 		exit 1
 	fi
 	# Verify tag exists on remote
-	if git ls-remote --tags origin "$TAG" | grep -q "$TAG"; then
+	if git ls-remote --tags origin "$TAG" | grep "$TAG" >/dev/null; then
 		echo "✅ Created and pushed tag $TAG"
 	else
 		echo "⚠️ Tag push succeeded but remote verification failed" >&2

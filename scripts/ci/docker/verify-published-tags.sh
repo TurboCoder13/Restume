@@ -368,7 +368,7 @@ if [[ ${#expected_platforms[@]} -ne 0 ]]; then
 	for tag in "${expected_tags[@]}"; do
 		published="$(manifest_platforms "$tag" "${token:-}")"
 		for platform in "${expected_platforms[@]}"; do
-			if ! printf '%s\n' "$published" | grep -qxF "$platform"; then
+			if ! printf '%s\n' "$published" | grep -xF "$platform" >/dev/null; then
 				err "::error::${IMAGE_REF}:${tag} is missing platform ${platform}"
 				platform_failures=$((platform_failures + 1))
 			fi
