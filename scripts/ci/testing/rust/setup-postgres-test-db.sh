@@ -36,7 +36,7 @@ wait_for_postgres() {
 }
 
 start_postgres() {
-	if docker ps -a --format '{{.Names}}' | grep -qx "$POSTGRES_CONTAINER_NAME"; then
+	if docker ps -a --format '{{.Names}}' | grep -x "$POSTGRES_CONTAINER_NAME" >/dev/null; then
 		echo "Removing existing Postgres container ${POSTGRES_CONTAINER_NAME}..."
 		docker rm -f "$POSTGRES_CONTAINER_NAME" >/dev/null
 	fi

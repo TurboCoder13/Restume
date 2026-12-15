@@ -26,7 +26,7 @@ while IFS= read -r line; do
 	rest="${line#*:}"
 	uses_line="${rest#*:}"
 	# Ignore local/composite actions and docker:// references
-	if echo "$uses_line" | grep -Eq '^\s*uses:\s*(\./|docker://)'; then
+	if echo "$uses_line" | grep -E '^\s*uses:\s*(\./|docker://)' >/dev/null; then
 		continue
 	fi
 	# Extract the reference after '@' up to whitespace or end
@@ -34,13 +34,13 @@ while IFS= read -r line; do
 	# Normalize and validate reference
 	ref=$(echo "$ref" | tr -d '\r\n\t ')
 	# Accept commit SHAs (40 hex, case-insensitive) or expressions (matrix/inputs)
-	if echo "$ref" | grep -Eq '^[A-Fa-f0-9]{40}$|^\$\{\{'; then
+	if echo "$ref" | grep -E '^[A-Fa-f0-9]{40}$|^\$\{\{' >/dev/null; then
 		continue
 	fi
 	# Accept semantic version tags for internal lgtm-hq actions (Rustume + lgtm-ci)
 	# These use semantic versioning (@v0, @v1, @v1.0.0) instead of SHA pinning
-	if echo "$uses_line" | grep -Eq 'lgtm-hq/(Rustume|lgtm-ci)/.github/(actions|workflows)' &&
-		echo "$ref" | grep -Eq '^(actions-)?v[0-9]+(\.[0-9]+(\.[0-9]+)?)?$'; then
+	if echo "$uses_line" | grep -E 'lgtm-hq/(Rustume|lgtm-ci)/.github/(actions|workflows)' >/dev/null &&
+		echo "$ref" | grep -E '^(actions-)?v[0-9]+(\.[0-9]+(\.[0-9]+)?)?$' >/dev/null; then
 		continue
 	fi
 	echo "Non-pinned action in $file: $uses_line"
