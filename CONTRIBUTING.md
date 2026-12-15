@@ -303,9 +303,9 @@ for details.
 
 Lockfiles remain visible to lintro so OSV scans Cargo, Bun, and Python dependencies.
 `.osv-scanner.toml` records narrowly scoped upstream blockers with review deadlines.
-Cargo Audit repeats the two quick-xml exceptions in `.cargo/audit.toml`; the OSV
-records are authoritative for their expiry and rationale. Remove both native
-exceptions when citationberg upgrades to a patched quick-xml release.
+Keep the cargo-deny chrono entry in sync. The workspace pins the upstream
+citationberg fix for quick-xml. Remove the patch and its cargo-deny source entry
+once a compatible crates.io release includes that fix.
 
 TruffleHog omits only `apps/web/bun.lock`: its generated npm integrity digests
 trigger the Box token detector. OSV and Gitleaks continue checking that lockfile;
