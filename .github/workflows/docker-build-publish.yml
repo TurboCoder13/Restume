@@ -155,7 +155,8 @@ jobs:
       # the pinned Trivy) plus the hosts that docker/Dockerfile's build
       # stages reach through the runner's egress filter:
       # - gcr.io: the distroless runtime base image;
-      # - dl-cdn.alpinelinux.org: `apk add` in the rust:alpine stages;
+      # - cdn.alpinelinux.org: `apk add` in the rust:alpine stages (Alpine
+      #   3.25 images list this host in /etc/apk/repositories, not dl-cdn);
       # - static.rust-lang.org: `rustup target add wasm32-unknown-unknown`;
       # - crates.io, index.crates.io, static.crates.io: cargo chef cook,
       #   cargo build and wasm-pack;
@@ -168,7 +169,7 @@ jobs:
       allowed-endpoints-mode: append
       allowed-endpoints: >
         gcr.io:443
-        dl-cdn.alpinelinux.org:443
+        cdn.alpinelinux.org:443
         static.rust-lang.org:443
         crates.io:443
         index.crates.io:443
