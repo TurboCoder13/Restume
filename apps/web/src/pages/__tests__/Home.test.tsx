@@ -921,6 +921,28 @@ describe("Home folder scopes", () => {
     });
   });
 
+  it("keeps the picked folder shown while the filing save is in flight", async () => {
+    let finishSave!: () => void;
+    patchResumeListMetaMock.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishSave = resolve;
+        }),
+    );
+    renderHome();
+    const select = screen.getByLabelText<HTMLSelectElement>("Folder for Jane Doe — Designer");
+
+    fireEvent.change(select, { target: { value: "Applications" } });
+
+    // The control is disabled while the save runs; it must not snap back to
+    // the old folder in the meantime.
+    await waitFor(() => expect(select).toBeDisabled());
+    expect(select.value).toBe("Applications");
+
+    finishSave();
+    await waitFor(() => expect(select).not.toBeDisabled());
+  });
+
   it("carries every filed resume across when a folder is renamed", async () => {
     openRail();
 

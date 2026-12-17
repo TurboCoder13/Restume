@@ -1,10 +1,11 @@
-import { type ParentComponent, Show } from "solid-js";
+import { Loading, type ParentComponent, Show } from "solid-js";
 import { useLocation } from "@solidjs/router";
 import { useOnline } from "../../hooks/useOnline";
 import { formatShortcut } from "../../hooks/useHotkeys";
 import { resumeStore } from "../../stores/resume";
 import { HOME_SIDEBAR_ID, homeSidebarOpen, toggleHomeSidebar } from "../../stores/homeSidebar";
 import { uiStore } from "../../stores/ui";
+import { Spinner } from "../ui";
 import { EditorThemeSelector } from "../ui/EditorThemeSelector";
 import { AuthMenu } from "../Auth/AuthMenu";
 
@@ -143,7 +144,17 @@ export const AppShell: ParentComponent = (props) => {
         class={["flex-1", { "min-h-0 overflow-hidden": isEditor() }]}
         tabindex={-1}
       >
-        {props.children}
+        {/* Route pages are lazy chunks; without a boundary here the first
+            load of a page would hold the whole shell, header included. */}
+        <Loading
+          fallback={
+            <div class="flex justify-center py-16">
+              <Spinner class="h-6 w-6 text-accent" ariaLabel="Loading page" />
+            </div>
+          }
+        >
+          {props.children}
+        </Loading>
       </main>
 
       {/* Footer — hidden on editor to avoid document scroll jumps when

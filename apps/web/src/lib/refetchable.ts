@@ -68,6 +68,7 @@ export function createRefetchable<T>(
   createEffect(when, (ready) => {
     if (!ready || started) return;
     started = true;
+    setLoading(true);
     onFlush(() => {
       void refetch();
     });

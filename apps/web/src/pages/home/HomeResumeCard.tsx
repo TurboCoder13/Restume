@@ -1,4 +1,4 @@
-import { For, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { Spinner } from "../../components/ui";
 import type { TextSegment } from "../../lib/resumeSearch";
 import { HomeLayout } from "../../lib/homeLayout";
@@ -176,6 +176,20 @@ export function HomeResumeCard(props: {
   const isGallery = () => props.variant === HomeLayout.Gallery;
   const isList = () => props.variant === HomeLayout.List;
 
+  // The folder just picked, shown until its save settles. Solid 2 rewrites
+  // every `selected` binding when the select's `disabled` flips at the start
+  // of the save, which would otherwise snap the control back to the old
+  // folder until the list catches up.
+  const [pendingFolder, setPendingFolder] = createSignal<string | null>();
+  const shownFolder = (): string => {
+    const pending = pendingFolder();
+    return (pending === undefined ? resume().folder : pending) ?? "";
+  };
+  const assignFolder = (folder: string | null): void => {
+    setPendingFolder(folder);
+    void home.handleAssignFolder(resume().id, folder).finally(() => setPendingFolder(undefined));
+  };
+
   /**
    * Filing control. A select rather than the freeform input tags use, because a
    * resume is in exactly one folder or none — the control should not suggest
@@ -195,14 +209,14 @@ export function HomeResumeCard(props: {
         }
         data-testid="resume-folder-select"
         onClick={(e) => e.stopPropagation()}
-        onChange={(e) => void home.handleAssignFolder(resume().id, e.currentTarget.value || null)}
+        onChange={(e) => assignFolder(e.currentTarget.value || null)}
       >
-        <option value="" selected={!resume().folder}>
+        <option value="" selected={shownFolder() === ""}>
           Unfiled
         </option>
         <For each={home.allFolders()}>
           {(folder) => (
-            <option value={folder} selected={resume().folder === folder}>
+            <option value={folder} selected={shownFolder() === folder}>
               /{folder}
             </option>
           )}
