@@ -75,13 +75,6 @@
       "groupSlug": "solid",
       "matchDatasources": ["npm"],
       "matchPackageNames": ["solid-js", "/^@solidjs\\//", "/^@kobalte\\//"]
-    },
-    {
-      "description": "apps/site must stay on TypeScript 6 until @astrojs/check supports the TypeScript 7 native API (astro#17268)",
-      "matchFileNames": ["apps/site/package.json"],
-      "matchPackageNames": ["typescript"],
-      "matchUpdateTypes": ["major"],
-      "enabled": false
     }
   ]
 }
