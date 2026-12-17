@@ -60,7 +60,7 @@ jobs:
     with:
       tooling-ref: "9f2b1698caade148e31967969a008b96983196cf" # v0.125.0
       job-name: "♿ Site E2E"
-      node-version: "22"
+      node-version: "26"
       working-directory: apps/site
       package-manager: bun
       browsers: chromium

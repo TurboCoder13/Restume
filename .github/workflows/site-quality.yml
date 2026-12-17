@@ -67,7 +67,7 @@ jobs:
       tooling-ref: "9f2b1698caade148e31967969a008b96983196cf" # v0.125.0
       job-name: Build and check documentation site
       test-job-name: Test documentation site
-      node-version: "22"
+      node-version: "26"
       package-manager: bun
       site-working-directory: apps/site
       cache-dependency-path: apps/site/bun.lock

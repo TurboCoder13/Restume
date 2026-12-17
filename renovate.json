@@ -68,13 +68,6 @@
       "groupSlug": "typst",
       "matchManagers": ["cargo"],
       "matchPackageNames": ["typst", "typst-assets", "typst-pdf", "typst-render", "/^typst-/"]
-    },
-    {
-      "description": "apps/site must stay on TypeScript 6 until @astrojs/check supports the TypeScript 7 native API (astro#17268)",
-      "matchFileNames": ["apps/site/package.json"],
-      "matchPackageNames": ["typescript"],
-      "matchUpdateTypes": ["major"],
-      "enabled": false
     }
   ]
 }
