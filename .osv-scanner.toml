@@ -76,7 +76,7 @@ id = "RUSTSEC-2024-0449"
 ignoreUntil = 2027-03-15
 reason = "unsafe-libyaml unmaintained — serde_yaml 0.9.34+deprecated -> unsafe-libyaml 0.2.11, reached both directly from typst-library 0.15.1 and via typst-library -> hayagriva 0.10.1 (latest, 2026-06-14). Informational only. Re-verified 2026-12-15, no patched release as of 2026-12-15. Re-check the coordinated YAML migration next quarter."
 
-# Removed GHSA-gcqx-w48m-w2h4 (2026-12-17): advisory withdrawn by GitHub 2026-11-16.
+# Removed GHSA-gcqx-w48m-w2h4 (2026-12-09, #1145): advisory withdrawn by GitHub 2026-11-16.
 # Removed stale GHSA-ch52-4w7c-c8xp: no longer returned by OSV.
 # Removed GHSA-qwgh-2vcv-g2f7 (2026-11-06, #1113): OSV revised the affected range to
 # block-buffer >=0.11.0, <0.12.1; Cargo.lock carries only 0.10.4 and 0.12.1.
