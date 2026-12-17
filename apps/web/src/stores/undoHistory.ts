@@ -1,4 +1,4 @@
-import { createStore } from "solid-js/store";
+import { createSyncStore } from "../lib/syncStore";
 import type { ResumeData } from "../wasm/types";
 
 const HISTORY_LIMIT = 50;
@@ -11,7 +11,7 @@ interface UndoHistoryState {
   canRedo: boolean;
 }
 
-const [history, setHistory] = createStore<UndoHistoryState>({
+const [history, setHistory] = createSyncStore<UndoHistoryState>({
   past: [],
   future: [],
   canUndo: false,
@@ -32,15 +32,23 @@ function cloneResume(data: ResumeData): ResumeData {
 }
 
 function syncFlags(): void {
-  setHistory("canUndo", history.past.length > 0);
-  setHistory("canRedo", history.future.length > 0);
+  setHistory((s) => {
+    s.canUndo = history.past.length > 0;
+  });
+  setHistory((s) => {
+    s.canRedo = history.future.length > 0;
+  });
 }
 
 function pushPast(snapshot: ResumeData): void {
   const next = [...history.past, snapshot];
   while (next.length > HISTORY_LIMIT) next.shift();
-  setHistory("past", next);
-  setHistory("future", []);
+  setHistory((s) => {
+    s.past = next;
+  });
+  setHistory((s) => {
+    s.future = [];
+  });
   syncFlags();
 }
 
@@ -53,7 +61,9 @@ export function clearUndoHistory(current: ResumeData | null = null): void {
   pendingAnchor = null;
   lastEmitted = current ? cloneResume(current) : null;
   latestResume = lastEmitted;
-  setHistory({ past: [], future: [], canUndo: false, canRedo: false });
+  setHistory((s) => {
+    Object.assign(s, { past: [], future: [], canUndo: false, canRedo: false });
+  });
 }
 
 /**
@@ -117,8 +127,12 @@ export function undoResume(current: ResumeData | null): ResumeData | null {
   try {
     const past = [...history.past];
     const previous = past.pop()!;
-    setHistory("past", past);
-    setHistory("future", [...history.future, cloneResume(current)]);
+    setHistory((s) => {
+      s.past = past;
+    });
+    setHistory((s) => {
+      s.future = [...history.future, cloneResume(current)];
+    });
     syncFlags();
     lastEmitted = cloneResume(previous);
     latestResume = lastEmitted;
@@ -138,8 +152,12 @@ export function redoResume(current: ResumeData | null): ResumeData | null {
   try {
     const future = [...history.future];
     const next = future.pop()!;
-    setHistory("future", future);
-    setHistory("past", [...history.past, cloneResume(current)]);
+    setHistory((s) => {
+      s.future = future;
+    });
+    setHistory((s) => {
+      s.past = [...history.past, cloneResume(current)];
+    });
     syncFlags();
     lastEmitted = cloneResume(next);
     latestResume = lastEmitted;

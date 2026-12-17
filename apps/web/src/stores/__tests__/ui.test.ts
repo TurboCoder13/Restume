@@ -1,4 +1,3 @@
-import { createRoot } from "solid-js";
 import { useUiStore } from "../ui";
 
 describe("useUiStore", () => {
@@ -7,32 +6,23 @@ describe("useUiStore", () => {
    * tests do not leak state into each other.
    */
   beforeEach(() => {
-    createRoot((dispose) => {
-      useUiStore().closeModal();
-      dispose();
-    });
+    useUiStore().closeModal();
   });
 
   it("has correct initial state defaults", () => {
-    createRoot((dispose) => {
-      const { store } = useUiStore();
-      expect(store.modal).toBe(null);
-      dispose();
-    });
+    const { store } = useUiStore();
+    expect(store.modal).toBe(null);
   });
 
   it("openModal sets modal and closeModal clears it", () => {
-    createRoot((dispose) => {
-      const { store, openModal, closeModal } = useUiStore();
-      openModal("import");
-      expect(store.modal).toBe("import");
+    const { store, openModal, closeModal } = useUiStore();
+    openModal("import");
+    expect(store.modal).toBe("import");
 
-      openModal("export");
-      expect(store.modal).toBe("export");
+    openModal("export");
+    expect(store.modal).toBe("export");
 
-      closeModal();
-      expect(store.modal).toBe(null);
-      dispose();
-    });
+    closeModal();
+    expect(store.modal).toBe(null);
   });
 });

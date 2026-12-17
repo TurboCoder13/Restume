@@ -11,7 +11,7 @@
  * being stored at source resolution.
  */
 
-import type { JSX } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import type { Picture } from "../wasm/types";
 
 /** Resume photos display at <=200px; keep the encoded asset compact. */

@@ -124,7 +124,7 @@ export function ExportModal() {
               hover:border-accent hover:bg-accent/5 transition-colors text-left group"
             onClick={handleExportPdf}
             disabled={isExporting()}
-            aria-busy={isExporting()}
+            aria-busy={isExporting() ? "true" : "false"}
           >
             <div class="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center flex-shrink-0">
               <svg

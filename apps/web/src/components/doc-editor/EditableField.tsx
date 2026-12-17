@@ -17,7 +17,8 @@
  * announces as its text, not as an edit control.
  */
 
-import { Show, createEffect, createSignal, on, type JSX } from "solid-js";
+import { createEffect, createSignal, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Button, Input, Modal } from "../ui";
 import { MarkdownView } from "./MarkdownView";
 import { MiniRichEditor } from "./MiniRichEditor";
@@ -56,13 +57,13 @@ export function EditableField(props: EditableFieldProps): JSX.Element {
   const tooltip = (): string => `Double-click to edit ${props.label.toLowerCase()}`;
 
   // Reseed on every open, so a cancelled edit leaves nothing behind.
+  // Only the closed-to-open transition seeds; a value redrawn while the
+  // dialog is open must not overwrite what the user is typing.
   createEffect(
-    on(
-      () => isOpen(),
-      (open) => {
-        if (open) setDraft(props.value);
-      },
-    ),
+    () => (isOpen() ? props.value : null),
+    (value, previous) => {
+      if (value !== null && previous == null) setDraft(value);
+    },
   );
 
   function save(): void {
@@ -125,8 +126,10 @@ export function EditableField(props: EditableFieldProps): JSX.Element {
     <button
       type="button"
       id={props.triggerId}
-      class={`doc-sheet__editable ${props.class ?? ""}`}
-      classList={{ "doc-sheet__editable--empty": isEmpty() }}
+      class={[
+        `doc-sheet__editable ${props.class ?? ""}`,
+        { "doc-sheet__editable--empty": isEmpty() },
+      ]}
       // No `aria-label` — see the module note.
       title={tooltip()}
       onDblClick={() => setIsOpen(true)}
@@ -144,8 +147,10 @@ export function EditableField(props: EditableFieldProps): JSX.Element {
       role="button"
       tabindex="0"
       id={props.triggerId}
-      class={`doc-sheet__editable doc-sheet__rich-text ${props.class ?? ""}`}
-      classList={{ "doc-sheet__editable--empty": isEmpty() }}
+      class={[
+        `doc-sheet__editable doc-sheet__rich-text ${props.class ?? ""}`,
+        { "doc-sheet__editable--empty": isEmpty() },
+      ]}
       title={tooltip()}
       onDblClick={() => setIsOpen(true)}
       onClick={handleTriggerClick}

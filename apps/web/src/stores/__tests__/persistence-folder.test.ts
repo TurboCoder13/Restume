@@ -202,16 +202,14 @@ describe("folder recovery from the resume itself", () => {
     localStorage.removeItem("rustume:_meta");
     expect(getResumeMeta(RESUME_ID)).toBeNull();
 
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
-        await store.refresh();
-        const items = store.resumes();
-        expect(items?.[0]?.folder).toBe("Applications");
-      } finally {
-        dispose();
-      }
-    });
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await store.refresh();
+      const items = store.resumes();
+      expect(items?.[0]?.folder).toBe("Applications");
+    } finally {
+      dispose();
+    }
 
     // ...and the recovered folder is written back to the cache.
     expect(getResumeMeta(RESUME_ID)?.folder).toBe("Applications");

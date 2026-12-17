@@ -1,4 +1,5 @@
-import { For, type JSX } from "solid-js";
+import { For } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Button } from "../components/ui";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { authStore } from "../stores/auth";
@@ -91,11 +92,13 @@ function EyebrowDot() {
 function Panel(props: { accent?: boolean; children: JSX.Element }) {
   return (
     <section
-      class="rounded-2xl border p-6"
-      classList={{
-        "border-accent/30 bg-paper shadow-soft": props.accent,
-        "border-border bg-paper/60": !props.accent,
-      }}
+      class={[
+        "rounded-2xl border p-6",
+        {
+          "border-accent/30 bg-paper shadow-soft": props.accent,
+          "border-border bg-paper/60": !props.accent,
+        },
+      ]}
     >
       {props.children}
     </section>

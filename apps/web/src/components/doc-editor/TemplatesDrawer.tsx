@@ -16,16 +16,10 @@
  * decision 2026-08-04: the panels are not top-bar items).
  */
 
-import {
-  For,
-  Show,
-  Suspense,
-  createEffect,
-  createResource,
-  createSignal,
-  type JSX,
-} from "solid-js";
+import { createSignal, For, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Button, Drawer, Spinner } from "../ui";
+import { createRefetchable } from "../../lib/refetchable";
 import { fetchTemplates, getTemplateThumbnailUrl } from "../../api/render";
 import { FALLBACK_TEMPLATE_LAYOUT, type TemplateLayoutMode } from "../../lib/docLayout";
 import { applyTemplate } from "./docEdits";
@@ -65,15 +59,8 @@ export interface TemplatesDrawerProps {
 }
 
 export function TemplatesDrawer(props: TemplatesDrawerProps): JSX.Element {
-  // Latches true on first open so the registry is fetched once, lazily.
-  const [requested, setRequested] = createSignal(false);
-  createEffect(() => {
-    if (props.open) setRequested(true);
-  });
-  const [templates, { refetch }] = createResource(
-    () => requested() || undefined,
-    () => fetchTemplates(),
-  );
+  // Fetched lazily, once, the first time the drawer opens.
+  const templates = createRefetchable(() => fetchTemplates(), { when: () => props.open });
 
   function select(template: TemplateInfo): void {
     // Re-picking the current template is a no-op: applyTemplate would rebuild
@@ -93,7 +80,8 @@ export function TemplatesDrawer(props: TemplatesDrawerProps): JSX.Element {
       description="Pick a design from the registry; your sections come along."
       side="left"
     >
-      <Suspense
+      <Show
+        when={!templates.loading()}
         fallback={
           <div class="flex items-center justify-center py-12">
             <Spinner />
@@ -101,24 +89,24 @@ export function TemplatesDrawer(props: TemplatesDrawerProps): JSX.Element {
         }
       >
         <Show
-          when={!templates.error}
+          when={!templates.error()}
           fallback={
             <div class="flex flex-col items-center gap-3 py-8">
               <p class="text-center text-sm text-red-600" role="alert">
                 Failed to load templates. Check that the server is running and try again.
               </p>
-              <Button variant="secondary" size="sm" onClick={() => void refetch()}>
+              <Button variant="secondary" size="sm" onClick={() => void templates.refetch()}>
                 Retry
               </Button>
             </div>
           }
         >
           <Show
-            when={templates()?.length}
+            when={templates.value()?.length}
             fallback={<p class="py-8 text-center text-sm text-stone">No templates available.</p>}
           >
             <ul class="grid grid-cols-2 gap-3" data-testid="templates-drawer-list">
-              <For each={templates()}>
+              <For each={templates.value()}>
                 {(template) => (
                   <li>
                     <TemplateCard
@@ -132,7 +120,7 @@ export function TemplatesDrawer(props: TemplatesDrawerProps): JSX.Element {
             </ul>
           </Show>
         </Show>
-      </Suspense>
+      </Show>
     </Drawer>
   );
 }
@@ -152,7 +140,7 @@ function TemplateCard(props: {
         transition-colors hover:border-accent
         ${props.isCurrent ? "border-accent ring-2 ring-accent/20" : "border-border"}`}
       aria-label={templateCardLabel(props.template, props.isCurrent)}
-      aria-pressed={props.isCurrent}
+      aria-pressed={props.isCurrent ? "true" : "false"}
       onClick={() => props.onSelect(props.template)}
     >
       <div class="relative aspect-[3/4] bg-surface">

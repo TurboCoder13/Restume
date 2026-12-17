@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createRoot } from "solid-js";
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { CommandPalette, fuzzyMatch } from "../CommandPalette";
 import { uiStore } from "../../../stores/ui";
@@ -25,10 +24,7 @@ describe("fuzzyMatch", () => {
 describe("CommandPalette", () => {
   beforeEach(() => {
     sessionStorage.clear();
-    createRoot((dispose) => {
-      uiStore.closeModal();
-      dispose();
-    });
+    uiStore.closeModal();
   });
 
   it("opens when command palette modal is active", () => {

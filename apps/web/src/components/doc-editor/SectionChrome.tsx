@@ -16,7 +16,8 @@
  * template-owned chrome (spec §1.4).
  */
 
-import { Show, createEffect, createSignal, onCleanup, type JSX } from "solid-js";
+import { createEffect, createSignal, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { DragGridIcon, PencilIcon, PlusIcon } from "./icons";
 import { EditableField } from "./EditableField";
 import { useSheetEditable } from "./sheetMode";
@@ -114,8 +115,8 @@ export function SectionChrome(props: SectionChromeProps): JSX.Element {
 
   // The menu closes on outside press or Escape, like any popover; Escape also
   // hands focus back to the pencil so a keyboard user is not stranded.
-  createEffect(() => {
-    if (!isMenuOpen()) return;
+  createEffect(isMenuOpen, (open) => {
+    if (!open) return;
     const onDown = (event: MouseEvent): void => {
       const target = event.target as HTMLElement | null;
       if (!target?.closest(".doc-sheet__sec-menu, .doc-sheet__sec-pencil")) setIsMenuOpen(false);
@@ -127,10 +128,10 @@ export function SectionChrome(props: SectionChromeProps): JSX.Element {
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
-    onCleanup(() => {
+    return () => {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
-    });
+    };
   });
 
   /** Arrow-key roving focus over the menu's enabled items (menu pattern). */
@@ -175,13 +176,15 @@ export function SectionChrome(props: SectionChromeProps): JSX.Element {
   return (
     <section
       {...(props.dragProps ?? {})}
-      class="doc-sheet__sec"
-      classList={{
-        "doc-sheet__sec--edit": hasChrome(),
-        "doc-sheet__sec--focused": hasChrome() && props.isFocused,
-        "doc-sheet__sec--menu-open": isMenuOpen(),
-        "doc-sheet__sec--dragging": props.isDragging === true,
-      }}
+      class={[
+        "doc-sheet__sec",
+        {
+          "doc-sheet__sec--edit": hasChrome(),
+          "doc-sheet__sec--focused": hasChrome() && props.isFocused,
+          "doc-sheet__sec--menu-open": isMenuOpen(),
+          "doc-sheet__sec--dragging": props.isDragging === true,
+        },
+      ]}
       data-section-id={props.sectionId}
       onClick={() => {
         if (isEditable()) props.onFocus();
@@ -229,7 +232,7 @@ export function SectionChrome(props: SectionChromeProps): JSX.Element {
             title="Section options"
             aria-label={`${props.title} section options`}
             aria-haspopup="menu"
-            aria-expanded={isMenuOpen()}
+            aria-expanded={isMenuOpen() ? "true" : "false"}
             aria-controls={isMenuOpen() ? menuId(props.idKey ?? props.sectionId) : undefined}
             onClick={(event) => {
               event.stopPropagation();
@@ -256,7 +259,7 @@ export function SectionChrome(props: SectionChromeProps): JSX.Element {
             onKeyDown={handleMenuKeyDown}
           >
             <Show when={menu().onAdd}>
-              <button type="button" role="menuitem" onClick={menuAct(menu().onAdd)}>
+              <button type="button" role="menuitem" onClick={() => menuAct(menu().onAdd)()}>
                 {menu().addLabel ?? "Add item"}
               </button>
             </Show>
@@ -265,7 +268,7 @@ export function SectionChrome(props: SectionChromeProps): JSX.Element {
               role="menuitem"
               disabled={!menu().canMoveUp}
               aria-label={`Move ${props.title} section up`}
-              onClick={menuAct(menu().onMoveUp, true)}
+              onClick={() => menuAct(menu().onMoveUp, true)()}
             >
               Move up
             </button>
@@ -274,7 +277,7 @@ export function SectionChrome(props: SectionChromeProps): JSX.Element {
               role="menuitem"
               disabled={!menu().canMoveDown}
               aria-label={`Move ${props.title} section down`}
-              onClick={menuAct(menu().onMoveDown, true)}
+              onClick={() => menuAct(menu().onMoveDown, true)()}
             >
               Move down
             </button>
@@ -283,7 +286,7 @@ export function SectionChrome(props: SectionChromeProps): JSX.Element {
                 type="button"
                 role="menuitem"
                 aria-label={`Move ${props.title} section to the ${menu().otherColumnLabel}`}
-                onClick={menuAct(menu().onMoveToOtherColumn, true)}
+                onClick={() => menuAct(menu().onMoveToOtherColumn, true)()}
               >
                 Move to {menu().otherColumnLabel}
               </button>
@@ -295,7 +298,7 @@ export function SectionChrome(props: SectionChromeProps): JSX.Element {
                   role="menuitem"
                   disabled={menu().canInsertPageBreak !== true}
                   aria-label={`Insert page break before ${props.title} section`}
-                  onClick={menuAct(() => onInsertPageBreak()(), true)}
+                  onClick={() => menuAct(() => onInsertPageBreak()(), true)()}
                 >
                   Insert page break before
                 </button>
@@ -306,7 +309,7 @@ export function SectionChrome(props: SectionChromeProps): JSX.Element {
               type="button"
               role="menuitem"
               aria-label={`Rename ${props.title} section`}
-              onClick={menuAct(menu().onRename)}
+              onClick={() => menuAct(menu().onRename)()}
             >
               Rename title…
             </button>
@@ -315,7 +318,7 @@ export function SectionChrome(props: SectionChromeProps): JSX.Element {
               role="menuitem"
               class="doc-sheet__sec-menu-danger"
               aria-label={`Hide ${props.title} section`}
-              onClick={menuAct(menu().onHide)}
+              onClick={() => menuAct(menu().onHide)()}
             >
               Hide section
             </button>

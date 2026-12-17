@@ -13,8 +13,8 @@
  * collapses the slot when there is no photo and no opt-in (#857).
  */
 
-import { For, Show, createSignal, type JSX } from "solid-js";
-import { Dynamic } from "solid-js/web";
+import { createSignal, For, Show } from "solid-js";
+import { Dynamic, type JSX } from "@solidjs/web";
 import { EditableField } from "./EditableField";
 import { PhotoDialog } from "./PhotoDialog";
 import { SectionChrome } from "./SectionChrome";
@@ -49,8 +49,7 @@ export function NameHeader(props: { basics: Basics; isInSidebar?: boolean }): JS
   const isEditable = useSheetEditable();
   return (
     <header
-      class="doc-sheet__head"
-      classList={{ "doc-sheet__head--in-side": props.isInSidebar === true }}
+      class={["doc-sheet__head", { "doc-sheet__head--in-side": props.isInSidebar === true }]}
       data-testid="doc-sheet-header"
     >
       <Show when={isEditable() || props.basics.name.trim() !== ""}>
@@ -147,7 +146,9 @@ export function SheetAvatar(props: { basics: Basics }): JSX.Element {
         }
         title={isEditable() ? editTitle() : undefined}
         aria-label={isEditable() ? editTitle() : undefined}
-        onClick={isEditable() ? () => setIsPhotoOpen(true) : undefined}
+        onClick={() => {
+          if (isEditable()) setIsPhotoOpen(true);
+        }}
       >
         <Show when={hasPhoto()}>
           <img
@@ -292,11 +293,13 @@ export function ContactBlock(props: ContactBlockProps): JSX.Element {
       <Show when={entries().length > 0}>
         <SectionChrome sectionId="basics" title="Contact" isFocused={false} onFocus={() => {}}>
           <ul
-            class="doc-sheet__contact"
-            classList={{
-              "doc-sheet__contact--inline": props.isCompact === true,
-              "doc-sheet__contact--list": props.isCompact !== true,
-            }}
+            class={[
+              "doc-sheet__contact",
+              {
+                "doc-sheet__contact--inline": props.isCompact === true,
+                "doc-sheet__contact--list": props.isCompact !== true,
+              },
+            ]}
             data-testid="doc-sheet-contact"
           >
             <For each={entries()}>

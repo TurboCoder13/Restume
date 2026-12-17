@@ -1,4 +1,4 @@
-import { Route, Router } from "@solidjs/router";
+import { TestRouter } from "../../test/router";
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -17,11 +17,7 @@ vi.mock("../../stores/auth", () => ({
 }));
 
 function renderPage() {
-  return render(() => (
-    <Router>
-      <Route path="*" component={CloudEntry} />
-    </Router>
-  ));
+  return render(() => <TestRouter routes={[{ path: "*", component: CloudEntry }]} />);
 }
 
 describe("CloudEntry page", () => {

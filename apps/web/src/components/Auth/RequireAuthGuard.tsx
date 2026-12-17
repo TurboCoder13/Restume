@@ -1,5 +1,5 @@
 import { useLocation } from "@solidjs/router";
-import { Show, type ParentComponent } from "solid-js";
+import { type ParentComponent, Show } from "solid-js";
 import CloudEntry from "../../pages/CloudEntry";
 import { authStore } from "../../stores/auth";
 import { Spinner } from "../ui";

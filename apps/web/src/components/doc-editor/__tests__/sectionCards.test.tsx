@@ -803,10 +803,10 @@ describe("document sheet structural chrome", () => {
 
       fireEvent.mouseDown(source);
       fireEvent.dragStart(source, { dataTransfer });
-      target.dispatchEvent(dragEventAt("dragover", 135));
+      fireEvent(target, dragEventAt("dragover", 135));
       // Bottom half of the last row -> the after-slot marks "insert last".
       expect(target.querySelector(".doc-sheet__entry-slot--after")).not.toBeNull();
-      target.dispatchEvent(dragEventAt("drop", 135));
+      fireEvent(target, dragEventAt("drop", 135));
 
       expect(store.reorderSectionItem).toHaveBeenCalledExactlyOnceWith("experience", 0, 2);
       expect(writeCount()).toBe(1);

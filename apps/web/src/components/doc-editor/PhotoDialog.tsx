@@ -10,7 +10,8 @@
  * effects together is one undo entry rather than five.
  */
 
-import { Show, createEffect, createSignal, type JSX } from "solid-js";
+import { createEffect, createSignal, Show, untrack } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Button, Modal, Switch, toast } from "../ui";
 import {
   ACCEPTED_IMAGE_TYPES,
@@ -38,17 +39,21 @@ export interface PhotoDialogProps {
 }
 
 export function PhotoDialog(props: PhotoDialogProps): JSX.Element {
-  const [draft, setDraft] = createSignal<Picture>(props.picture);
+  // Seeded once here; the effect below reseeds from props on every open.
+  const [draft, setDraft] = createSignal<Picture>(() => untrack(() => props.picture));
   const [isProcessing, setIsProcessing] = createSignal(false);
   const [colorText, setColorText] = createSignal<Partial<Record<string, string>>>({});
 
   let fileInput: HTMLInputElement | undefined;
 
-  createEffect(() => {
-    if (!props.open) return;
-    setDraft({ ...props.picture, effects: { ...props.picture.effects } });
-    setColorText({});
-  });
+  createEffect(
+    () => (props.open ? { ...props.picture, effects: { ...props.picture.effects } } : null),
+    (picture) => {
+      if (!picture) return;
+      setDraft(picture);
+      setColorText({});
+    },
+  );
 
   function patch(updates: Partial<Picture>): void {
     setDraft((current) => ({ ...current, ...updates }));

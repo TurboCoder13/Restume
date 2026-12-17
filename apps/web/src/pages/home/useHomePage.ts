@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal } from "solid-js";
+import { createEffect, createMemo, createSignal, onSettled } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import { toast } from "../../components/ui";
 import {
@@ -73,7 +73,10 @@ export function useHomePage() {
   const [folderBusy, setFolderBusy] = createSignal(false);
 
   // The rail's open state outlives this page, so re-read it on every mount.
-  restoreHomeSidebarOpen();
+  // After the first settle: Solid 2 rejects writes from the component body.
+  onSettled(() => {
+    restoreHomeSidebarOpen();
+  });
 
   /** Selecting the active scope again clears back to the whole library. */
   const setScope = (next: HomeScope) => {
@@ -105,16 +108,16 @@ export function useHomePage() {
     return next;
   };
 
-  createEffect(() => {
-    setStoredSearchQuery(searchQuery());
+  createEffect(searchQuery, (query) => {
+    setStoredSearchQuery(query);
   });
 
-  createEffect(() => {
-    setStoredResumeSort(sortMode());
+  createEffect(sortMode, (sort) => {
+    setStoredResumeSort(sort);
   });
 
-  createEffect(() => {
-    setStoredHomeLayout(layout());
+  createEffect(layout, (next) => {
+    setStoredHomeLayout(next);
   });
 
   /** Scope narrows the library first, so search and sort only ever see one set. */

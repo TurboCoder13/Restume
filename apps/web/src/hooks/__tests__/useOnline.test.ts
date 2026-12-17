@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { render, cleanup } from "@solidjs/testing-library";
-import type { Accessor } from "solid-js";
+import { type Accessor, flush } from "solid-js";
 import { useOnline } from "../useOnline";
 
 describe("useOnline", () => {
@@ -30,6 +30,8 @@ describe("useOnline", () => {
 
     window.dispatchEvent(new Event("offline"));
 
+    flush();
+
     expect(onlineSignal()).toBe(false);
   });
 
@@ -43,10 +45,12 @@ describe("useOnline", () => {
 
     // First go offline
     window.dispatchEvent(new Event("offline"));
+    flush();
     expect(onlineSignal()).toBe(false);
 
     // Then come back online
     window.dispatchEvent(new Event("online"));
+    flush();
     expect(onlineSignal()).toBe(true);
   });
 });

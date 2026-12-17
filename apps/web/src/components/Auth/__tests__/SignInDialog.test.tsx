@@ -1,6 +1,6 @@
+import { TestRouter } from "../../../test/router";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@solidjs/testing-library";
-import { Route, Router } from "@solidjs/router";
 import { SignInDialog } from "../SignInDialog";
 
 const { mockAuthState, closeSignInDialogMock, confirmSignInMock } = vi.hoisted(() => ({
@@ -26,11 +26,7 @@ vi.mock("../../../stores/auth", () => ({
 }));
 
 function renderDialog() {
-  return render(() => (
-    <Router>
-      <Route path="/" component={SignInDialog} />
-    </Router>
-  ));
+  return render(() => <TestRouter routes={[{ path: "/", component: SignInDialog }]} />);
 }
 
 describe("SignInDialog", () => {

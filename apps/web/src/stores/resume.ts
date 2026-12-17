@@ -1,6 +1,5 @@
-import { createStore, produce } from "solid-js/store";
-import { batch } from "solid-js";
 import { toast } from "../components/ui";
+import { createSyncStore } from "../lib/syncStore";
 import type {
   ResumeData,
   Basics,
@@ -447,7 +446,7 @@ export interface ResumeStore {
   error: string | null;
 }
 
-const [store, setStore] = createStore<ResumeStore>({
+const [store, commit] = createSyncStore<ResumeStore>({
   resume: null,
   id: null,
   isDirty: false,
@@ -463,8 +462,10 @@ const SAVE_DELAY = 1000;
 async function persistResume() {
   if (!store.resume || !store.id) return;
 
-  setStore("isSaving", true);
-  setStore("error", null);
+  commit((s) => {
+    s.isSaving = true;
+    s.error = null;
+  });
 
   try {
     const id = store.id;
@@ -480,25 +481,31 @@ async function persistResume() {
     } catch (metaErr) {
       console.error("Failed to update resume list metadata:", metaErr);
     }
-    batch(() => {
-      setStore("isDirty", false);
-      setStore("lastSaved", new Date());
-      setStore("isSaving", false);
+    commit((s) => {
+      s.isDirty = false;
+      s.lastSaved = new Date();
+      s.isSaving = false;
     });
   } catch (e) {
     if (isResumeVersionConflictError(e) && store.id) {
       showResumeVersionConflictToast(store.id);
-      setStore("error", e.message);
-      setStore("isSaving", false);
+      commit((s) => {
+        s.error = e.message;
+        s.isSaving = false;
+      });
       return;
     }
     if (isCloudWriteBlockedError(e)) {
-      setStore("error", "Reload required to sync latest changes");
-      setStore("isSaving", false);
+      commit((s) => {
+        s.error = "Reload required to sync latest changes";
+        s.isSaving = false;
+      });
       return;
     }
-    setStore("error", e instanceof Error ? e.message : "Failed to save");
-    setStore("isSaving", false);
+    commit((s) => {
+      s.error = e instanceof Error ? e.message : "Failed to save";
+      s.isSaving = false;
+    });
   }
 }
 
@@ -510,7 +517,9 @@ function scheduleSave() {
 // Mark as dirty and schedule save
 function markDirty() {
   noteResumeChanged(store.resume);
-  setStore("isDirty", true);
+  commit((s) => {
+    s.isDirty = true;
+  });
   scheduleSave();
 }
 
@@ -529,10 +538,10 @@ function cloneAndNormalize(data: ResumeData): ResumeData {
 
 function applyHistoryResume(data: ResumeData): void {
   const clone = cloneAndNormalize(data);
-  batch(() => {
-    setStore("resume", clone);
-    setStore("isDirty", true);
-    setStore("error", null);
+  commit((s) => {
+    s.resume = clone;
+    s.isDirty = true;
+    s.error = null;
   });
   scheduleSave();
 }
@@ -550,15 +559,17 @@ export function useResumeStore() {
     async loadResume(id: string) {
       try {
         const resume = normalizeResumeForStore(await getResume(id));
-        batch(() => {
-          setStore("resume", resume);
-          setStore("id", id);
-          setStore("isDirty", false);
-          setStore("error", null);
+        commit((s) => {
+          s.resume = resume;
+          s.id = id;
+          s.isDirty = false;
+          s.error = null;
         });
         clearUndoHistory(resume);
       } catch (e) {
-        setStore("error", e instanceof Error ? e.message : "Failed to load");
+        commit((s) => {
+          s.error = e instanceof Error ? e.message : "Failed to load";
+        });
         throw e; // Re-throw so caller can handle (e.g., create new resume)
       }
     },
@@ -568,11 +579,11 @@ export function useResumeStore() {
       // layout places only a subset of the fixed sections, and every other
       // path into the store (load, import, undo) already normalizes.
       const resume = normalizeResumeForStore(createEmptyResume());
-      batch(() => {
-        setStore("resume", resume);
-        setStore("id", id);
-        setStore("isDirty", true);
-        setStore("error", null);
+      commit((s) => {
+        s.resume = resume;
+        s.id = id;
+        s.isDirty = true;
+        s.error = null;
       });
       clearUndoHistory(resume);
       scheduleSave();
@@ -580,38 +591,32 @@ export function useResumeStore() {
 
     // Basics updates
     updateBasics<K extends keyof Basics>(field: K, value: Basics[K]) {
-      setStore(
-        produce((s) => {
-          if (s.resume) {
-            s.resume.basics[field] = value;
-          }
-        }),
-      );
+      commit((s) => {
+        if (s.resume) {
+          s.resume.basics[field] = value;
+        }
+      });
       markDirty();
     },
 
     // Summary update
     updateSummary(content: string) {
-      setStore(
-        produce((s) => {
-          if (s.resume) {
-            s.resume.sections.summary.content = content;
-          }
-        }),
-      );
+      commit((s) => {
+        if (s.resume) {
+          s.resume.sections.summary.content = content;
+        }
+      });
       markDirty();
     },
 
     // Cover letter content
     updateCoverLetter(content: string) {
-      setStore(
-        produce((s) => {
-          if (s.resume) {
-            ensureCoverLetterSection(s.resume);
-            s.resume.sections.coverLetter.content = content;
-          }
-        }),
-      );
+      commit((s) => {
+        if (s.resume) {
+          ensureCoverLetterSection(s.resume);
+          s.resume.sections.coverLetter.content = content;
+        }
+      });
       markDirty();
     },
 
@@ -620,40 +625,36 @@ export function useResumeStore() {
       field: K,
       value: CoverLetterRecipient[K],
     ) {
-      setStore(
-        produce((s) => {
-          if (s.resume) {
-            ensureCoverLetterSection(s.resume);
-            s.resume.sections.coverLetter.recipient[field] = value;
-          }
-        }),
-      );
+      commit((s) => {
+        if (s.resume) {
+          ensureCoverLetterSection(s.resume);
+          s.resume.sections.coverLetter.recipient[field] = value;
+        }
+      });
       markDirty();
     },
 
     // Section visibility
     toggleSectionVisibility(sectionKey: LayoutSectionKey) {
-      setStore(
-        produce((s) => {
-          if (!s.resume) return;
-          if (sectionKey === "custom") {
-            const sections = Object.values(s.resume.sections.custom);
-            const nextVisible = !sections.some((section) => section.visible);
-            for (const section of sections) {
-              section.visible = nextVisible;
-            }
-            return;
+      commit((s) => {
+        if (!s.resume) return;
+        if (sectionKey === "custom") {
+          const sections = Object.values(s.resume.sections.custom);
+          const nextVisible = !sections.some((section) => section.visible);
+          for (const section of sections) {
+            section.visible = nextVisible;
           }
-          const section = s.resume.sections[sectionKey];
-          section.visible = !section.visible;
-          // A section toggled visible must also be placed, or the sheet and
-          // the PDF silently never draw it. Same write as the flip, so the
-          // toggle stays one action and one undo entry.
-          if (section.visible) {
-            placeFixedSectionId(s.resume.metadata.layout, sectionKey, s.resume.metadata.template);
-          }
-        }),
-      );
+          return;
+        }
+        const section = s.resume.sections[sectionKey];
+        section.visible = !section.visible;
+        // A section toggled visible must also be placed, or the sheet and
+        // the PDF silently never draw it. Same write as the flip, so the
+        // toggle stays one action and one undo entry.
+        if (section.visible) {
+          placeFixedSectionId(s.resume.metadata.layout, sectionKey, s.resume.metadata.template);
+        }
+      });
       markDirty();
     },
 
@@ -665,25 +666,21 @@ export function useResumeStore() {
      * section headings in place on the sheet.
      */
     updateSectionName(sectionKey: LayoutSectionKey, name: string) {
-      setStore(
-        produce((s) => {
-          if (!s.resume || sectionKey === "custom") return;
-          if (sectionKey === "coverLetter") ensureCoverLetterSection(s.resume);
-          s.resume.sections[sectionKey].name = name;
-        }),
-      );
+      commit((s) => {
+        if (!s.resume || sectionKey === "custom") return;
+        if (sectionKey === "coverLetter") ensureCoverLetterSection(s.resume);
+        s.resume.sections[sectionKey].name = name;
+      });
       markDirty();
     },
 
     // Generic section item operations
     addSectionItem<K extends SectionKey>(sectionKey: K, item: Sections[K]["items"][number]) {
-      setStore(
-        produce((s) => {
-          if (s.resume) {
-            (s.resume.sections[sectionKey] as Section<unknown>).items.push(item);
-          }
-        }),
-      );
+      commit((s) => {
+        if (s.resume) {
+          (s.resume.sections[sectionKey] as Section<unknown>).items.push(item);
+        }
+      });
       markDirty();
     },
 
@@ -692,45 +689,41 @@ export function useResumeStore() {
       index: number,
       updates: Partial<Sections[K]["items"][number]>,
     ) {
-      setStore(
-        produce((s) => {
-          if (s.resume) {
-            const section = s.resume.sections[sectionKey] as unknown as Section<
-              Record<string, unknown>
-            >;
-            if (section.items[index]) {
-              Object.assign(section.items[index], updates);
-            }
+      commit((s) => {
+        if (s.resume) {
+          const section = s.resume.sections[sectionKey] as unknown as Section<
+            Record<string, unknown>
+          >;
+          if (section.items[index]) {
+            Object.assign(section.items[index], updates);
           }
-        }),
-      );
+        }
+      });
       markDirty();
     },
 
     removeSectionItem<K extends SectionKey>(sectionKey: K, index: number) {
-      setStore(
-        produce((s) => {
-          if (!s.resume) return;
-          const items = (s.resume.sections[sectionKey] as Section<{ id: string }>).items;
-          const [removed] = items.splice(index, 1);
-          // Removing an item also cleans its page-break marker (spec §2.7),
-          // in the same write so the removal stays one undo entry.
-          const markers = s.resume.metadata.itemBreaks?.[sectionKey];
-          if (removed !== undefined && markers?.includes(removed.id) === true) {
-            const filtered = markers.filter((id) => id !== removed.id);
-            if (filtered.length > 0) {
-              s.resume.metadata.itemBreaks = {
-                ...s.resume.metadata.itemBreaks,
-                [sectionKey]: filtered,
-              };
-            } else {
-              const next = { ...s.resume.metadata.itemBreaks };
-              delete next[sectionKey];
-              s.resume.metadata.itemBreaks = next;
-            }
+      commit((s) => {
+        if (!s.resume) return;
+        const items = (s.resume.sections[sectionKey] as Section<{ id: string }>).items;
+        const [removed] = items.splice(index, 1);
+        // Removing an item also cleans its page-break marker (spec §2.7),
+        // in the same write so the removal stays one undo entry.
+        const markers = s.resume.metadata.itemBreaks?.[sectionKey];
+        if (removed !== undefined && markers?.includes(removed.id) === true) {
+          const filtered = markers.filter((id) => id !== removed.id);
+          if (filtered.length > 0) {
+            s.resume.metadata.itemBreaks = {
+              ...s.resume.metadata.itemBreaks,
+              [sectionKey]: filtered,
+            };
+          } else {
+            const next = { ...s.resume.metadata.itemBreaks };
+            delete next[sectionKey];
+            s.resume.metadata.itemBreaks = next;
           }
-        }),
-      );
+        }
+      });
       markDirty();
     },
 
@@ -741,62 +734,56 @@ export function useResumeStore() {
     duplicateSectionItem<K extends SectionKey>(sectionKey: K, index: number) {
       const section = store.resume?.sections[sectionKey] as Section<{ id: string }> | undefined;
       if (!section?.items[index]) return;
-      setStore(
-        produce((s) => {
-          if (!s.resume) return;
-          const target = s.resume.sections[sectionKey] as Section<{ id: string }>;
-          const item = target.items[index];
-          if (!item) return;
-          const clone = JSON.parse(JSON.stringify(item)) as { id: string };
-          clone.id = generateId();
-          target.items.splice(index + 1, 0, clone);
-        }),
-      );
+      commit((s) => {
+        if (!s.resume) return;
+        const target = s.resume.sections[sectionKey] as Section<{ id: string }>;
+        const item = target.items[index];
+        if (!item) return;
+        const clone = JSON.parse(JSON.stringify(item)) as { id: string };
+        clone.id = generateId();
+        target.items.splice(index + 1, 0, clone);
+      });
       markDirty();
     },
 
     reorderSectionItem<K extends SectionKey>(sectionKey: K, fromIndex: number, toIndex: number) {
-      setStore(
-        produce((s) => {
-          if (s.resume) {
-            const section = s.resume.sections[sectionKey] as Section<unknown>;
-            const [item] = section.items.splice(fromIndex, 1);
-            section.items.splice(toIndex, 0, item);
-          }
-        }),
-      );
+      commit((s) => {
+        if (s.resume) {
+          const section = s.resume.sections[sectionKey] as Section<unknown>;
+          const [item] = section.items.splice(fromIndex, 1);
+          section.items.splice(toIndex, 0, item);
+        }
+      });
       markDirty();
     },
 
     addCustomSection(name: string): string {
       const section = createCustomSection(name);
-      setStore(
-        produce((s) => {
-          if (!s.resume) return;
+      commit((s) => {
+        if (!s.resume) return;
 
-          s.resume.sections.custom[section.id] = section;
-          if (s.resume.metadata.layout.length === 0) {
-            ensureCoverLetterSection(s.resume);
-            s.resume.metadata.layout = seededLayoutForResume(s.resume);
-            return;
-          }
+        s.resume.sections.custom[section.id] = section;
+        if (s.resume.metadata.layout.length === 0) {
+          ensureCoverLetterSection(s.resume);
+          s.resume.metadata.layout = seededLayoutForResume(s.resume);
+          return;
+        }
 
-          const page = s.resume.metadata.layout[0] ?? [];
-          if (!page || page.length === 0) {
-            const fixedIds = uniqueLayoutIds(
-              s.resume.metadata.layout
-                .flat(2)
-                .filter((id) => ALL_FIXED_LAYOUT_SECTION_ID_SET.has(id)),
-            );
-            const page0Ids = uniqueLayoutIds([...fixedIds, section.id]);
-            s.resume.metadata.layout[0] = [page0Ids];
-            removeLayoutIdsFromLaterPages(s.resume.metadata.layout, page0Ids);
-            return;
-          }
+        const page = s.resume.metadata.layout[0] ?? [];
+        if (!page || page.length === 0) {
+          const fixedIds = uniqueLayoutIds(
+            s.resume.metadata.layout
+              .flat(2)
+              .filter((id) => ALL_FIXED_LAYOUT_SECTION_ID_SET.has(id)),
+          );
+          const page0Ids = uniqueLayoutIds([...fixedIds, section.id]);
+          s.resume.metadata.layout[0] = [page0Ids];
+          removeLayoutIdsFromLaterPages(s.resume.metadata.layout, page0Ids);
+          return;
+        }
 
-          page[page.length - 1].push(section.id);
-        }),
-      );
+        page[page.length - 1].push(section.id);
+      });
       markDirty();
       return section.id;
     },
@@ -805,54 +792,50 @@ export function useResumeStore() {
       sectionId: string,
       updates: Partial<Pick<Section<CustomItem>, "name" | "visible">>,
     ) {
-      setStore(
-        produce((s) => {
-          const section = s.resume?.sections.custom[sectionId];
-          if (!section) return;
-          Object.assign(section, updates);
-        }),
-      );
+      commit((s) => {
+        const section = s.resume?.sections.custom[sectionId];
+        if (!section) return;
+        Object.assign(section, updates);
+      });
       markDirty();
     },
 
     removeCustomSection(sectionId: string) {
-      setStore(
-        produce((s) => {
-          if (!s.resume) return;
-          delete s.resume.sections.custom[sectionId];
-          s.resume.metadata.layout = s.resume.metadata.layout.map((page) =>
-            page.map((column) => column.filter((id) => id !== sectionId)),
-          );
-        }),
-      );
+      commit((s) => {
+        if (!s.resume) return;
+        delete s.resume.sections.custom[sectionId];
+        s.resume.metadata.layout = s.resume.metadata.layout.map((page) =>
+          page.map((column) => column.filter((id) => id !== sectionId)),
+        );
+      });
       markDirty();
     },
 
     addCustomSectionItem(sectionId: string, item: CustomItem) {
       const items = store.resume?.sections.custom[sectionId]?.items;
       if (!items) return;
-      setStore("resume", "sections", "custom", sectionId, "items", items.length, item);
+      commit((s) => {
+        s.resume?.sections.custom[sectionId]?.items.push(item);
+      });
       markDirty();
     },
 
     updateCustomSectionItem(sectionId: string, index: number, updates: Partial<CustomItem>) {
       const item = store.resume?.sections.custom[sectionId]?.items[index];
       if (!item) return;
-      setStore("resume", "sections", "custom", sectionId, "items", index, updates);
+      commit((s) => {
+        const target = s.resume?.sections.custom[sectionId]?.items[index];
+        if (target) Object.assign(target, updates);
+      });
       markDirty();
     },
 
     removeCustomSectionItem(sectionId: string, index: number) {
       const items = store.resume?.sections.custom[sectionId]?.items;
       if (!items) return;
-      setStore(
-        "resume",
-        "sections",
-        "custom",
-        sectionId,
-        "items",
-        items.filter((_, itemIndex) => itemIndex !== index),
-      );
+      commit((s) => {
+        s.resume?.sections.custom[sectionId]?.items.splice(index, 1);
+      });
       markDirty();
     },
 
@@ -863,7 +846,10 @@ export function useResumeStore() {
       const [item] = nextItems.splice(fromIndex, 1);
       if (!item) return;
       nextItems.splice(toIndex, 0, item);
-      setStore("resume", "sections", "custom", sectionId, "items", nextItems);
+      commit((s) => {
+        const section = s.resume?.sections.custom[sectionId];
+        if (section) section.items = nextItems;
+      });
       markDirty();
     },
 
@@ -876,30 +862,29 @@ export function useResumeStore() {
       clone.id = generateId();
       const nextItems = [...items];
       nextItems.splice(index + 1, 0, clone);
-      setStore("resume", "sections", "custom", sectionId, "items", nextItems);
+      commit((s) => {
+        const section = s.resume?.sections.custom[sectionId];
+        if (section) section.items = nextItems;
+      });
       markDirty();
     },
 
     // Metadata updates
     updateMetadata<K extends keyof Metadata>(field: K, value: Metadata[K]) {
-      setStore(
-        produce((s) => {
-          if (s.resume) {
-            s.resume.metadata[field] = value;
-          }
-        }),
-      );
+      commit((s) => {
+        if (s.resume) {
+          s.resume.metadata[field] = value;
+        }
+      });
       markDirty();
     },
 
     updateTemplate(template: string) {
-      setStore(
-        produce((s) => {
-          if (s.resume) {
-            s.resume.metadata.template = template;
-          }
-        }),
-      );
+      commit((s) => {
+        if (s.resume) {
+          s.resume.metadata.template = template;
+        }
+      });
       markDirty();
     },
 
@@ -910,37 +895,31 @@ export function useResumeStore() {
      * together.
      */
     applyTemplate(template: string, layout: string[][][]) {
-      setStore(
-        produce((s) => {
-          if (s.resume) {
-            s.resume.metadata.template = template;
-            s.resume.metadata.layout = layout;
-          }
-        }),
-      );
+      commit((s) => {
+        if (s.resume) {
+          s.resume.metadata.template = template;
+          s.resume.metadata.layout = layout;
+        }
+      });
       markDirty();
     },
 
     updateTheme(theme: Partial<Metadata["theme"]>) {
-      setStore(
-        produce((s) => {
-          if (s.resume) {
-            Object.assign(s.resume.metadata.theme, theme);
-          }
-        }),
-      );
+      commit((s) => {
+        if (s.resume) {
+          Object.assign(s.resume.metadata.theme, theme);
+        }
+      });
       markDirty();
     },
 
     // Layout updates (pages -> columns -> section IDs)
     updateLayout(layout: string[][][]) {
-      setStore(
-        produce((s) => {
-          if (s.resume) {
-            s.resume.metadata.layout = layout;
-          }
-        }),
-      );
+      commit((s) => {
+        if (s.resume) {
+          s.resume.metadata.layout = layout;
+        }
+      });
       markDirty();
     },
 
@@ -951,14 +930,12 @@ export function useResumeStore() {
      * and undoing it must restore both halves at once.
      */
     updatePagination(layout: string[][][], itemBreaks: Record<string, string[]>) {
-      setStore(
-        produce((s) => {
-          if (s.resume) {
-            s.resume.metadata.layout = layout;
-            s.resume.metadata.itemBreaks = itemBreaks;
-          }
-        }),
-      );
+      commit((s) => {
+        if (s.resume) {
+          s.resume.metadata.layout = layout;
+          s.resume.metadata.itemBreaks = itemBreaks;
+        }
+      });
       markDirty();
     },
 
@@ -972,10 +949,10 @@ export function useResumeStore() {
      */
     applyContentMigration(migrated: ResumeData) {
       const clone = cloneAndNormalize(migrated);
-      batch(() => {
-        setStore("resume", clone);
-        setStore("isDirty", true);
-        setStore("error", null);
+      commit((s) => {
+        s.resume = clone;
+        s.isDirty = true;
+        s.error = null;
       });
       syncUndoAnchor(clone);
       scheduleSave();
@@ -985,10 +962,10 @@ export function useResumeStore() {
     importResume(data: ResumeData) {
       // Deep clone so Solid store owns a plain tree (imported objects may be frozen / aliased).
       const clone = cloneAndNormalize(data);
-      batch(() => {
-        setStore("resume", clone);
-        setStore("isDirty", true);
-        setStore("error", null);
+      commit((s) => {
+        s.resume = clone;
+        s.isDirty = true;
+        s.error = null;
       });
       scheduleSave();
     },
@@ -996,11 +973,11 @@ export function useResumeStore() {
     /** Import as a brand-new resume (e.g. from the Home screen) and persist under `id`. */
     createFromImport(id: string, data: ResumeData) {
       const clone = cloneAndNormalize(data);
-      batch(() => {
-        setStore("resume", clone);
-        setStore("id", id);
-        setStore("isDirty", true);
-        setStore("error", null);
+      commit((s) => {
+        s.resume = clone;
+        s.id = id;
+        s.isDirty = true;
+        s.error = null;
       });
       clearUndoHistory(clone);
       scheduleSave();
@@ -1012,11 +989,11 @@ export function useResumeStore() {
      */
     restoreSession(snapshot: { id: string | null; resume: ResumeData | null; isDirty: boolean }) {
       if (saveTimer) clearTimeout(saveTimer);
-      batch(() => {
-        setStore("id", snapshot.id);
-        setStore("resume", snapshot.resume);
-        setStore("isDirty", snapshot.isDirty);
-        setStore("error", null);
+      commit((s) => {
+        s.id = snapshot.id;
+        s.resume = snapshot.resume;
+        s.isDirty = snapshot.isDirty;
+        s.error = null;
       });
     },
 
@@ -1024,10 +1001,10 @@ export function useResumeStore() {
     revertToSnapshot(data: ResumeData) {
       recordUndo(store.resume);
       const clone = cloneAndNormalize(data);
-      batch(() => {
-        setStore("resume", clone);
-        setStore("isDirty", true);
-        setStore("error", null);
+      commit((s) => {
+        s.resume = clone;
+        s.isDirty = true;
+        s.error = null;
       });
       syncUndoAnchor(clone);
       scheduleSave();
@@ -1039,10 +1016,10 @@ export function useResumeStore() {
      */
     applyRestoredResume(data: ResumeData) {
       const clone = cloneAndNormalize(data);
-      batch(() => {
-        setStore("resume", clone);
-        setStore("isDirty", false);
-        setStore("error", null);
+      commit((s) => {
+        s.resume = clone;
+        s.isDirty = false;
+        s.error = null;
       });
       syncUndoAnchor(clone);
     },

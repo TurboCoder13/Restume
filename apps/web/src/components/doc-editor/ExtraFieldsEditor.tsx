@@ -11,7 +11,8 @@
  * dialog owns the draft and commits once, on save.
  */
 
-import { Index, type JSX } from "solid-js";
+import { For } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { generateId } from "../../wasm/types";
 import type { CustomField } from "../../wasm/types";
 
@@ -50,10 +51,10 @@ export function ExtraFieldsEditor(props: ExtraFieldsEditorProps): JSX.Element {
     <div ref={(element) => (root = element)} class="flex flex-col gap-1.5">
       <span class="font-mono text-xs uppercase tracking-wider text-stone">Custom fields</span>
 
-      {/* Position-keyed (`Index`), not reference-keyed: a keystroke patches
+      {/* Position-keyed (`keyed={false}`), not reference-keyed: a keystroke patches
           its row into a fresh object, and reference keying would recreate the
           row's DOM and drop focus mid-word. */}
-      <Index each={props.fields}>
+      <For each={props.fields} keyed={false}>
         {(field, index) => (
           <div class="flex items-center gap-2">
             <input
@@ -82,7 +83,7 @@ export function ExtraFieldsEditor(props: ExtraFieldsEditorProps): JSX.Element {
             </button>
           </div>
         )}
-      </Index>
+      </For>
 
       <button
         type="button"

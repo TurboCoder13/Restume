@@ -1,4 +1,4 @@
-import { createEffect, createSignal, on, Show } from "solid-js";
+import { createEffect, createSignal, Show } from "solid-js";
 import { importResumes } from "../../api/resumes";
 import { Button, Modal, toast } from "../ui";
 import {
@@ -19,30 +19,36 @@ export function CloudImportPrompt() {
   const [importing, setImporting] = createSignal(false);
   const [checkedUserId, setCheckedUserId] = createSignal<string | null>(null);
 
+  async function checkLocalResumes(
+    loading: boolean,
+    cloudEnabled: boolean,
+    userId: string | undefined,
+  ): Promise<void> {
+    if (loading || !cloudEnabled || !userId) {
+      setCheckedUserId(null);
+      return;
+    }
+    if (checkedUserId() === userId) return;
+    setCheckedUserId(userId);
+
+    if (localStorage.getItem(dismissedKey(userId)) === "true") return;
+
+    try {
+      const ids = await listStoredResumeIds();
+      if (ids.length === 0) return;
+      setCount(ids.length);
+      setOpen(true);
+    } catch (error: unknown) {
+      console.error("Failed to inspect local resumes:", error);
+    }
+  }
+
   createEffect(
-    on(
-      () =>
-        [authStore.state.loading, authStore.state.cloudEnabled, authStore.state.user?.id] as const,
-      async ([loading, cloudEnabled, userId]) => {
-        if (loading || !cloudEnabled || !userId) {
-          setCheckedUserId(null);
-          return;
-        }
-        if (checkedUserId() === userId) return;
-        setCheckedUserId(userId);
-
-        if (localStorage.getItem(dismissedKey(userId)) === "true") return;
-
-        try {
-          const ids = await listStoredResumeIds();
-          if (ids.length === 0) return;
-          setCount(ids.length);
-          setOpen(true);
-        } catch (error: unknown) {
-          console.error("Failed to inspect local resumes:", error);
-        }
-      },
-    ),
+    () =>
+      [authStore.state.loading, authStore.state.cloudEnabled, authStore.state.user?.id] as const,
+    ([loading, cloudEnabled, userId]) => {
+      void checkLocalResumes(loading, cloudEnabled, userId);
+    },
   );
 
   const dismiss = (userId: string) => {

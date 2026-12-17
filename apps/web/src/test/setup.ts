@@ -1,6 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import * as axeMatchers from "vitest-axe/matchers";
 import { expect } from "vitest";
+import { configure } from "@testing-library/dom";
+import { flush } from "solid-js";
 import "vitest-axe/extend-expect";
 
 expect.extend(axeMatchers);
@@ -53,3 +55,16 @@ if (!globalThis.crypto) {
   globalThis.crypto.randomUUID = () =>
     "00000000-0000-4000-8000-000000000000" as `${string}-${string}-${string}-${string}-${string}`;
 }
+
+// Solid 2 batches reactive updates to a microtask. In a browser, a user event
+// is followed by that flush before anything else can look at the page; a
+// synchronous `fireEvent` call would otherwise let the test assert against
+// the pre-event DOM. Settle the batch after every fired event, the way
+// React Testing Library wraps events in `act()`.
+configure({
+  eventWrapper: (dispatch) => {
+    const result = dispatch();
+    flush();
+    return result;
+  },
+});

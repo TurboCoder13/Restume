@@ -5,16 +5,16 @@ export interface AppErrorFallbackProps {
   onRetry: () => void;
 }
 
-/** Fallback UI shown when an unhandled render error is caught by the app ErrorBoundary. */
+/** Fallback UI shown when an unhandled render error is caught by the app error boundary. */
 export function AppErrorFallback(props: AppErrorFallbackProps) {
-  const message =
+  const message = (): string =>
     props.error instanceof Error ? props.error.message : "An unexpected error occurred.";
 
   return (
     <StatusPage
       statusCode="Error"
       title="Something went wrong"
-      description={`Rustume hit an unexpected problem while rendering this page. ${message}`}
+      description={`Rustume hit an unexpected problem while rendering this page. ${message()}`}
       testId="app-error-boundary"
       titleId="app-error-boundary-title"
       primaryAction={{

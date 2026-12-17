@@ -1,4 +1,4 @@
-import { createRoot, createSignal, type Accessor } from "solid-js";
+import { type Accessor, createRoot, createSignal, flush } from "solid-js";
 import { render, cleanup } from "@solidjs/testing-library";
 import { useDebounce, useDebouncedCallback } from "../useDebounce";
 
@@ -39,10 +39,14 @@ describe("useDebounce", () => {
 
     setValue("updated");
 
+    flush();
+
     // Value should not have changed yet
     expect(debounced()).toBe("initial");
 
     vi.advanceTimersByTime(300);
+
+    flush();
 
     expect(debounced()).toBe("updated");
   });
@@ -61,19 +65,30 @@ describe("useDebounce", () => {
     expect(debounced()).toBe("a");
 
     setValue("b");
+
+    flush();
     vi.advanceTimersByTime(100);
+    flush();
 
     setValue("c");
+
+    flush();
     vi.advanceTimersByTime(100);
+    flush();
 
     setValue("d");
-    vi.advanceTimersByTime(100);
 
-    // Each createEffect re-run clears the previous timer via onCleanup.
+    flush();
+    vi.advanceTimersByTime(100);
+    flush();
+
+    // Each effect re-run clears the previous timer via the returned cleanup.
     // Only "d"'s timer is active, needing 200 more ms from when it was set.
     expect(debounced()).toBe("a");
 
     vi.advanceTimersByTime(200);
+
+    flush();
 
     expect(debounced()).toBe("d");
   });

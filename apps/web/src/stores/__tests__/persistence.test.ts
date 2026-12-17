@@ -88,20 +88,19 @@ describe("persistence store - localStorage fallback path", () => {
   // -------------------------------------------------------------------
 
   it("returns empty array when no data in localStorage", async () => {
-    await createRoot(async (dispose) => {
-      try {
-        const { resumes, refresh } = useResumeList();
+    const [hook, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      const { resumes, refresh } = hook;
 
-        // Wait for the initial fetch triggered by createResource to settle.
-        await refresh();
+      // Wait for the initial fetch to settle.
+      await refresh();
 
-        const list = resumes();
-        expect(list).toBeDefined();
-        expect(list).toHaveLength(0);
-      } finally {
-        dispose();
-      }
-    });
+      const list = resumes();
+      expect(list).toBeDefined();
+      expect(list).toHaveLength(0);
+    } finally {
+      dispose();
+    }
   });
 
   it("returns stored IDs after setting localStorage", async () => {
@@ -114,21 +113,20 @@ describe("persistence store - localStorage fallback path", () => {
     mockStorage.setItem(STORAGE_KEY_PREFIX + "abc-123", JSON.stringify(resume1));
     mockStorage.setItem(STORAGE_KEY_PREFIX + "def-456", JSON.stringify(resume2));
 
-    await createRoot(async (dispose) => {
-      try {
-        const { resumes, refresh } = useResumeList();
+    const [hook, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      const { resumes, refresh } = hook;
 
-        await refresh();
+      await refresh();
 
-        const list = resumes();
-        expect(list).toBeDefined();
-        expect(list).toHaveLength(2);
-        expect(list![0].id).toBe("abc-123");
-        expect(list![1].id).toBe("def-456");
-      } finally {
-        dispose();
-      }
-    });
+      const list = resumes();
+      expect(list).toBeDefined();
+      expect(list).toHaveLength(2);
+      expect(list![0].id).toBe("abc-123");
+      expect(list![1].id).toBe("def-456");
+    } finally {
+      dispose();
+    }
   });
 
   // -------------------------------------------------------------------
@@ -141,32 +139,29 @@ describe("persistence store - localStorage fallback path", () => {
     mockStorage.setItem(STORAGE_KEY_PREFIX + "abc-123", JSON.stringify({ dummy: true }));
     mockStorage.setItem(STORAGE_KEY_PREFIX + "def-456", JSON.stringify({ dummy: true }));
 
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      // Wait for the initial list to load
+      await store.refresh();
 
-        // Wait for the initial resource to load
-        await store.refresh();
+      // Delete one resume
+      await store.deleteResume("abc-123");
 
-        // Delete one resume
-        await store.deleteResume("abc-123");
+      // The localStorage key for that resume should be gone
+      expect(mockStorage.getItem(STORAGE_KEY_PREFIX + "abc-123")).toBeNull();
 
-        // The localStorage key for that resume should be gone
-        expect(mockStorage.getItem(STORAGE_KEY_PREFIX + "abc-123")).toBeNull();
+      // The IDs list should only have the remaining entry
+      const ids = JSON.parse(mockStorage.getItem(STORAGE_KEY_PREFIX + "_ids")!);
+      expect(ids).toEqual(["def-456"]);
 
-        // The IDs list should only have the remaining entry
-        const ids = JSON.parse(mockStorage.getItem(STORAGE_KEY_PREFIX + "_ids")!);
-        expect(ids).toEqual(["def-456"]);
-
-        // The resource should have been refetched
-        const list = store.resumes();
-        expect(list).toBeDefined();
-        expect(list).toHaveLength(1);
-        expect(list![0].id).toBe("def-456");
-      } finally {
-        dispose();
-      }
-    });
+      // The resource should have been refetched
+      const list = store.resumes();
+      expect(list).toBeDefined();
+      expect(list).toHaveLength(1);
+      expect(list![0].id).toBe("def-456");
+    } finally {
+      dispose();
+    }
   });
 
   // -------------------------------------------------------------------
@@ -177,27 +172,25 @@ describe("persistence store - localStorage fallback path", () => {
     mockStorage.setItem(STORAGE_KEY_PREFIX + "_ids", JSON.stringify(["abc-123"]));
     mockStorage.setItem(STORAGE_KEY_PREFIX + "abc-123", JSON.stringify({ dummy: true }));
 
-    await createRoot(async (dispose) => {
-      try {
-        const { checkExists } = useResumeList();
-        const exists = await checkExists("abc-123");
-        expect(exists).toBe(true);
-      } finally {
-        dispose();
-      }
-    });
+    const [hook, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      const { checkExists } = hook;
+      const exists = await checkExists("abc-123");
+      expect(exists).toBe(true);
+    } finally {
+      dispose();
+    }
   });
 
   it("checkExists returns false for non-existing resume", async () => {
-    await createRoot(async (dispose) => {
-      try {
-        const { checkExists } = useResumeList();
-        const exists = await checkExists("does-not-exist");
-        expect(exists).toBe(false);
-      } finally {
-        dispose();
-      }
-    });
+    const [hook, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      const { checkExists } = hook;
+      const exists = await checkExists("does-not-exist");
+      expect(exists).toBe(false);
+    } finally {
+      dispose();
+    }
   });
 
   // -------------------------------------------------------------------
@@ -210,52 +203,48 @@ describe("persistence store - localStorage fallback path", () => {
     mockStorage.setItem(STORAGE_KEY_PREFIX + "_ids", JSON.stringify(["original-id"]));
     mockStorage.setItem(STORAGE_KEY_PREFIX + "original-id", JSON.stringify(original));
 
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
-        await store.refresh();
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await store.refresh();
 
-        const newId = await store.duplicateResume("original-id");
+      const newId = await store.duplicateResume("original-id");
 
-        // New ID should be different from original
-        expect(newId).not.toBe("original-id");
-        expect(typeof newId).toBe("string");
-        expect(newId.length).toBeGreaterThan(0);
+      // New ID should be different from original
+      expect(newId).not.toBe("original-id");
+      expect(typeof newId).toBe("string");
+      expect(newId.length).toBeGreaterThan(0);
 
-        // The cloned resume should exist in localStorage
-        const clonedRaw = mockStorage.getItem(STORAGE_KEY_PREFIX + newId);
-        expect(clonedRaw).not.toBeNull();
+      // The cloned resume should exist in localStorage
+      const clonedRaw = mockStorage.getItem(STORAGE_KEY_PREFIX + newId);
+      expect(clonedRaw).not.toBeNull();
 
-        // The cloned data should match the original
-        const cloned = JSON.parse(clonedRaw!);
-        expect(cloned.basics.name).toBe("Original Name");
+      // The cloned data should match the original
+      const cloned = JSON.parse(clonedRaw!);
+      expect(cloned.basics.name).toBe("Original Name");
 
-        // The IDs list should now have both
-        const ids = JSON.parse(mockStorage.getItem(STORAGE_KEY_PREFIX + "_ids")!);
-        expect(ids).toContain("original-id");
-        expect(ids).toContain(newId);
+      // The IDs list should now have both
+      const ids = JSON.parse(mockStorage.getItem(STORAGE_KEY_PREFIX + "_ids")!);
+      expect(ids).toContain("original-id");
+      expect(ids).toContain(newId);
 
-        // The resource should have been refetched
-        const list = store.resumes();
-        expect(list).toBeDefined();
-        expect(list).toHaveLength(2);
-      } finally {
-        dispose();
-      }
-    });
+      // The resource should have been refetched
+      const list = store.resumes();
+      expect(list).toBeDefined();
+      expect(list).toHaveLength(2);
+    } finally {
+      dispose();
+    }
   });
 
   it("duplicateResume throws for non-existing resume", async () => {
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
-        await store.refresh();
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await store.refresh();
 
-        await expect(store.duplicateResume("nonexistent")).rejects.toThrow("Resume not found");
-      } finally {
-        dispose();
-      }
-    });
+      await expect(store.duplicateResume("nonexistent")).rejects.toThrow("Resume not found");
+    } finally {
+      dispose();
+    }
   });
 
   it("duplicateResume preserves all sections from original", async () => {
@@ -265,23 +254,21 @@ describe("persistence store - localStorage fallback path", () => {
     mockStorage.setItem(STORAGE_KEY_PREFIX + "_ids", JSON.stringify(["src-id"]));
     mockStorage.setItem(STORAGE_KEY_PREFIX + "src-id", JSON.stringify(original));
 
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
-        await store.refresh();
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await store.refresh();
 
-        const newId = await store.duplicateResume("src-id");
+      const newId = await store.duplicateResume("src-id");
 
-        const cloned = JSON.parse(mockStorage.getItem(STORAGE_KEY_PREFIX + newId)!);
-        expect(cloned.sections.summary.content).toBe("My custom summary");
-        expect(cloned.metadata.template).toBe("custom-template");
-        expect(cloned.sections.experience.items.length).toBe(
-          original.sections.experience.items.length,
-        );
-      } finally {
-        dispose();
-      }
-    });
+      const cloned = JSON.parse(mockStorage.getItem(STORAGE_KEY_PREFIX + newId)!);
+      expect(cloned.sections.summary.content).toBe("My custom summary");
+      expect(cloned.metadata.template).toBe("custom-template");
+      expect(cloned.sections.experience.items.length).toBe(
+        original.sections.experience.items.length,
+      );
+    } finally {
+      dispose();
+    }
   });
 });
 
@@ -295,16 +282,14 @@ describe("persistence store - load failure scenarios", () => {
   });
 
   it("duplicateResume throws ResumeNotFoundError for missing resumes", async () => {
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
-        await store.refresh();
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await store.refresh();
 
-        await expect(store.duplicateResume("nonexistent")).rejects.toThrow(ResumeNotFoundError);
-      } finally {
-        dispose();
-      }
-    });
+      await expect(store.duplicateResume("nonexistent")).rejects.toThrow(ResumeNotFoundError);
+    } finally {
+      dispose();
+    }
   });
 
   it("duplicateResume throws ResumeCorruptedError for malformed JSON", async () => {
@@ -312,16 +297,14 @@ describe("persistence store - load failure scenarios", () => {
     mockStorage.setItem(STORAGE_KEY_PREFIX + "_ids", JSON.stringify(["bad-json"]));
     mockStorage.setItem(STORAGE_KEY_PREFIX + "bad-json", "{{this is not valid JSON!!");
 
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
-        await store.refresh();
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await store.refresh();
 
-        await expect(store.duplicateResume("bad-json")).rejects.toThrow(ResumeCorruptedError);
-      } finally {
-        dispose();
-      }
-    });
+      await expect(store.duplicateResume("bad-json")).rejects.toThrow(ResumeCorruptedError);
+    } finally {
+      dispose();
+    }
   });
 
   it("duplicateResume throws ResumeCorruptedError for structurally invalid data", async () => {
@@ -329,16 +312,14 @@ describe("persistence store - load failure scenarios", () => {
     mockStorage.setItem(STORAGE_KEY_PREFIX + "_ids", JSON.stringify(["malformed"]));
     mockStorage.setItem(STORAGE_KEY_PREFIX + "malformed", JSON.stringify({ name: "incomplete" }));
 
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
-        await store.refresh();
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await store.refresh();
 
-        await expect(store.duplicateResume("malformed")).rejects.toThrow(ResumeCorruptedError);
-      } finally {
-        dispose();
-      }
-    });
+      await expect(store.duplicateResume("malformed")).rejects.toThrow(ResumeCorruptedError);
+    } finally {
+      dispose();
+    }
   });
 
   it("corrupted data does not destroy existing localStorage entries", async () => {
@@ -349,23 +330,21 @@ describe("persistence store - load failure scenarios", () => {
     mockStorage.setItem(STORAGE_KEY_PREFIX + "valid-id", JSON.stringify(validResume));
     mockStorage.setItem(STORAGE_KEY_PREFIX + "corrupt-id", "not json at all");
 
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
-        await store.refresh();
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await store.refresh();
 
-        // Attempting to duplicate the corrupted resume should fail
-        await expect(store.duplicateResume("corrupt-id")).rejects.toThrow(ResumeCorruptedError);
+      // Attempting to duplicate the corrupted resume should fail
+      await expect(store.duplicateResume("corrupt-id")).rejects.toThrow(ResumeCorruptedError);
 
-        // The valid resume should still be intact
-        const validRaw = mockStorage.getItem(STORAGE_KEY_PREFIX + "valid-id");
-        expect(validRaw).not.toBeNull();
-        const parsed = JSON.parse(validRaw!);
-        expect(parsed.basics.name).toBe("Valid User");
-      } finally {
-        dispose();
-      }
-    });
+      // The valid resume should still be intact
+      const validRaw = mockStorage.getItem(STORAGE_KEY_PREFIX + "valid-id");
+      expect(validRaw).not.toBeNull();
+      const parsed = JSON.parse(validRaw!);
+      expect(parsed.basics.name).toBe("Valid User");
+    } finally {
+      dispose();
+    }
   });
 });
 
@@ -465,22 +444,20 @@ describe("persistence store - metadata in list operations", () => {
       headline: "Staff Engineer",
     });
 
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
-        await store.refresh();
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await store.refresh();
 
-        const list = store.resumes();
-        expect(list).toBeDefined();
-        expect(list).toHaveLength(1);
-        expect(list![0].name).toBe("My Custom Title");
-        expect(list![0].headline).toBe("Staff Engineer");
-        expect(list![0].basicsName).toBe("Jane Doe");
-        expect(list![0].updatedAt.toISOString()).toBe("2025-01-01T00:00:00.000Z");
-      } finally {
-        dispose();
-      }
-    });
+      const list = store.resumes();
+      expect(list).toBeDefined();
+      expect(list).toHaveLength(1);
+      expect(list![0].name).toBe("My Custom Title");
+      expect(list![0].headline).toBe("Staff Engineer");
+      expect(list![0].basicsName).toBe("Jane Doe");
+      expect(list![0].updatedAt.toISOString()).toBe("2025-01-01T00:00:00.000Z");
+    } finally {
+      dispose();
+    }
   });
 
   it("fetchResumeList migrates legacy entries by deriving title from basics.name", async () => {
@@ -491,26 +468,24 @@ describe("persistence store - metadata in list operations", () => {
     mockStorage.setItem(STORAGE_KEY_PREFIX + "legacy-id", JSON.stringify(resume));
     // No metadata entry exists
 
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
-        await store.refresh();
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await store.refresh();
 
-        const list = store.resumes();
-        expect(list).toBeDefined();
-        expect(list).toHaveLength(1);
-        expect(list![0].name).toBe("Legacy User");
-        expect(list![0].headline).toBe("Backend Developer");
+      const list = store.resumes();
+      expect(list).toBeDefined();
+      expect(list).toHaveLength(1);
+      expect(list![0].name).toBe("Legacy User");
+      expect(list![0].headline).toBe("Backend Developer");
 
-        // After migration, metadata should be persisted
-        const meta = getResumeMeta("legacy-id");
-        expect(meta).not.toBeNull();
-        expect(meta!.title).toBe("Legacy User");
-        expect(meta!.headline).toBe("Backend Developer");
-      } finally {
-        dispose();
-      }
-    });
+      // After migration, metadata should be persisted
+      const meta = getResumeMeta("legacy-id");
+      expect(meta).not.toBeNull();
+      expect(meta!.title).toBe("Legacy User");
+      expect(meta!.headline).toBe("Backend Developer");
+    } finally {
+      dispose();
+    }
   });
 
   it("fetchResumeList falls back to 'Untitled Resume' for empty basics.name", async () => {
@@ -519,17 +494,15 @@ describe("persistence store - metadata in list operations", () => {
     mockStorage.setItem(STORAGE_KEY_PREFIX + "_ids", JSON.stringify(["empty-name"]));
     mockStorage.setItem(STORAGE_KEY_PREFIX + "empty-name", JSON.stringify(resume));
 
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
-        await store.refresh();
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await store.refresh();
 
-        const list = store.resumes();
-        expect(list![0].name).toBe("Untitled Resume");
-      } finally {
-        dispose();
-      }
-    });
+      const list = store.resumes();
+      expect(list![0].name).toBe("Untitled Resume");
+    } finally {
+      dispose();
+    }
   });
 
   it("deleteResume also removes metadata", async () => {
@@ -538,18 +511,16 @@ describe("persistence store - metadata in list operations", () => {
     mockStorage.setItem(STORAGE_KEY_PREFIX + "del-id", JSON.stringify(resume));
     setResumeMeta("del-id", "To Delete");
 
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
-        await store.refresh();
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await store.refresh();
 
-        await store.deleteResume("del-id");
+      await store.deleteResume("del-id");
 
-        expect(getResumeMeta("del-id")).toBeNull();
-      } finally {
-        dispose();
-      }
-    });
+      expect(getResumeMeta("del-id")).toBeNull();
+    } finally {
+      dispose();
+    }
   });
 
   it("duplicateResume copies metadata with '(Copy)' suffix", async () => {
@@ -559,20 +530,18 @@ describe("persistence store - metadata in list operations", () => {
     mockStorage.setItem(STORAGE_KEY_PREFIX + "orig", JSON.stringify(resume));
     setResumeMeta("orig", "My Resume");
 
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
-        await store.refresh();
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await store.refresh();
 
-        const newId = await store.duplicateResume("orig");
+      const newId = await store.duplicateResume("orig");
 
-        const meta = getResumeMeta(newId);
-        expect(meta).not.toBeNull();
-        expect(meta!.title).toBe("My Resume (Copy)");
-      } finally {
-        dispose();
-      }
-    });
+      const meta = getResumeMeta(newId);
+      expect(meta).not.toBeNull();
+      expect(meta!.title).toBe("My Resume (Copy)");
+    } finally {
+      dispose();
+    }
   });
 
   it("renameResume updates the metadata title", async () => {
@@ -581,23 +550,21 @@ describe("persistence store - metadata in list operations", () => {
     mockStorage.setItem(STORAGE_KEY_PREFIX + "ren-id", JSON.stringify(resume));
     setResumeMeta("ren-id", "Old Name");
 
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
-        await store.refresh();
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await store.refresh();
 
-        await store.renameResume("ren-id", "New Name");
+      await store.renameResume("ren-id", "New Name");
 
-        const meta = getResumeMeta("ren-id");
-        expect(meta!.title).toBe("New Name");
+      const meta = getResumeMeta("ren-id");
+      expect(meta!.title).toBe("New Name");
 
-        // List should reflect the new name
-        const list = store.resumes();
-        expect(list![0].name).toBe("New Name");
-      } finally {
-        dispose();
-      }
-    });
+      // List should reflect the new name
+      const list = store.resumes();
+      expect(list![0].name).toBe("New Name");
+    } finally {
+      dispose();
+    }
   });
 
   it("renameResume trims whitespace and ignores empty strings", async () => {
@@ -606,22 +573,20 @@ describe("persistence store - metadata in list operations", () => {
     mockStorage.setItem(STORAGE_KEY_PREFIX + "trim-id", JSON.stringify(resume));
     setResumeMeta("trim-id", "Original");
 
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
-        await store.refresh();
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await store.refresh();
 
-        // Empty string should be ignored
-        await store.renameResume("trim-id", "   ");
-        expect(getResumeMeta("trim-id")!.title).toBe("Original");
+      // Empty string should be ignored
+      await store.renameResume("trim-id", "   ");
+      expect(getResumeMeta("trim-id")!.title).toBe("Original");
 
-        // Whitespace-padded string should be trimmed
-        await store.renameResume("trim-id", "  Trimmed  ");
-        expect(getResumeMeta("trim-id")!.title).toBe("Trimmed");
-      } finally {
-        dispose();
-      }
-    });
+      // Whitespace-padded string should be trimmed
+      await store.renameResume("trim-id", "  Trimmed  ");
+      expect(getResumeMeta("trim-id")!.title).toBe("Trimmed");
+    } finally {
+      dispose();
+    }
   });
 });
 
@@ -637,24 +602,22 @@ describe("persistence store - list refresh UX", () => {
     mockStorage.setItem(STORAGE_KEY_PREFIX + "listed-id", JSON.stringify(resume));
     setResumeMeta("listed-id", "Listed");
 
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
-        await store.refresh();
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await store.refresh();
 
-        expect(store.resumes()?.length).toBe(1);
-        expect(store.loading()).toBe(false);
+      expect(store.resumes()?.length).toBe(1);
+      expect(store.loading()).toBe(false);
 
-        const refreshPromise = store.refresh();
-        // Even while refetch is in flight, do not report initial-load loading.
-        expect(store.loading()).toBe(false);
-        expect(store.resumes()?.length).toBe(1);
-        await refreshPromise;
-        expect(store.loading()).toBe(false);
-      } finally {
-        dispose();
-      }
-    });
+      const refreshPromise = store.refresh();
+      // Even while refetch is in flight, do not report initial-load loading.
+      expect(store.loading()).toBe(false);
+      expect(store.resumes()?.length).toBe(1);
+      await refreshPromise;
+      expect(store.loading()).toBe(false);
+    } finally {
+      dispose();
+    }
   });
 
   it("applies tag patches to the list immediately via resumes-changed detail", async () => {
@@ -665,20 +628,18 @@ describe("persistence store - list refresh UX", () => {
     mockStorage.setItem(STORAGE_KEY_PREFIX + "tag-id", JSON.stringify(resume));
     setResumeMeta("tag-id", "Tagged", undefined, undefined, { tags: ["old"] });
 
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
-        await store.refresh();
-        expect(store.resumes()?.[0]?.tags).toEqual(["old"]);
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await store.refresh();
+      expect(store.resumes()?.[0]?.tags).toEqual(["old"]);
 
-        await patchResumeListMeta("tag-id", { tags: ["old", "new"] });
+      await patchResumeListMeta("tag-id", { tags: ["old", "new"] });
 
-        expect(store.resumes()?.[0]?.tags).toEqual(["old", "new"]);
-        expect(store.loading()).toBe(false);
-      } finally {
-        dispose();
-      }
-    });
+      expect(store.resumes()?.[0]?.tags).toEqual(["old", "new"]);
+      expect(store.loading()).toBe(false);
+    } finally {
+      dispose();
+    }
   });
 
   it("notifyResumeSaved dispatches detail used for optimistic list updates", async () => {
@@ -690,18 +651,16 @@ describe("persistence store - list refresh UX", () => {
     mockStorage.setItem(STORAGE_KEY_PREFIX + "notify-id", JSON.stringify(resume));
     setResumeMeta("notify-id", "Notify");
 
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
-        await store.refresh();
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await store.refresh();
 
-        notifyResumeSaved("notify-id", resume);
+      notifyResumeSaved("notify-id", resume);
 
-        expect(store.resumes()?.[0]?.locked).toBe(true);
-        expect(store.resumes()?.[0]?.tags).toEqual(["a"]);
-      } finally {
-        dispose();
-      }
-    });
+      expect(store.resumes()?.[0]?.locked).toBe(true);
+      expect(store.resumes()?.[0]?.tags).toEqual(["a"]);
+    } finally {
+      dispose();
+    }
   });
 });

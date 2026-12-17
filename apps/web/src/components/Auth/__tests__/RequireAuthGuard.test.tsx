@@ -1,6 +1,6 @@
+import { TestRouter } from "../../../test/router";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@solidjs/testing-library";
-import { Route, Router } from "@solidjs/router";
 import { RequireAuthGuard } from "../RequireAuthGuard";
 
 const { mockAuthState, useLocationMock } = vi.hoisted(() => ({
@@ -46,16 +46,18 @@ function renderGuard(pathname = "/edit/resume-1") {
   });
 
   return render(() => (
-    <Router>
-      <Route
-        path="*"
-        component={() => (
-          <RequireAuthGuard>
-            <div data-testid="protected-content">Protected</div>
-          </RequireAuthGuard>
-        )}
-      />
-    </Router>
+    <TestRouter
+      routes={[
+        {
+          path: "*",
+          component: () => (
+            <RequireAuthGuard>
+              <div data-testid="protected-content">Protected</div>
+            </RequireAuthGuard>
+          ),
+        },
+      ]}
+    />
   ));
 }
 

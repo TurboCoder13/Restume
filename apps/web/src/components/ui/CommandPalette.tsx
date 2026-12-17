@@ -113,21 +113,19 @@ export function CommandPalette(props: CommandPaletteProps) {
     return items[index - 1]?.group !== items[index]?.group ? current : null;
   };
 
-  createEffect(() => {
-    filteredActions();
+  createEffect(filteredActions, () => {
     setSelectedIndex(0);
   });
 
-  createEffect(() => {
-    if (!isOpen()) return;
+  createEffect(isOpen, (open) => {
+    if (!open) return;
     setQuery("");
     setSelectedIndex(0);
     setRecentIds(getRecentIds());
     queueMicrotask(() => inputRef?.focus());
   });
 
-  createEffect(() => {
-    const index = selectedIndex();
+  createEffect(selectedIndex, (index) => {
     const list = listRef;
     if (!list) return;
     const item = list.querySelector<HTMLElement>(`[data-index="${index}"]`);
@@ -240,7 +238,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                         role="option"
                         id={`command-option-${index()}`}
                         data-index={index()}
-                        aria-selected={selectedIndex() === index()}
+                        aria-selected={selectedIndex() === index() ? "true" : "false"}
                         class={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition-colors
                           ${
                             selectedIndex() === index()

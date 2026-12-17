@@ -1,4 +1,4 @@
-import { onCleanup, onMount, createSignal, Show, type ParentComponent } from "solid-js";
+import { createSignal, onFlush, onSettled, type ParentComponent, Show } from "solid-js";
 import { AppErrorBoundary } from "./components/errors/AppErrorBoundary";
 import { AppShell } from "./components/layout/AppShell";
 import { CloudImportPrompt } from "./components/Auth/CloudImportPrompt";
@@ -23,13 +23,8 @@ const App: ParentComponent = (props) => {
     localStorage.setItem(WASM_NOTICE_KEY, "true");
   };
 
-  onMount(async () => {
-    try {
-      await authStore.refresh();
-    } catch (error) {
-      console.error("Failed to refresh auth state:", error);
-    }
-    handleAuthQueryParams();
+  onSettled(() => {
+    let disposed = false;
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) {
         authStore.refresh().catch((err: unknown) => {
@@ -37,18 +32,38 @@ const App: ParentComponent = (props) => {
         });
       }
     };
-    window.addEventListener("pageshow", onPageShow);
-    onCleanup(() => window.removeEventListener("pageshow", onPageShow));
 
-    try {
-      await initWasm();
-      window.dispatchEvent(new CustomEvent("rustume:wasm-ready"));
-    } catch (e) {
-      console.error("Failed to initialize WASM:", e);
-      setWasmError(e instanceof Error ? e.message : "Failed to load");
-      // Still notify listeners so the resume list can fall back to localStorage.
-      window.dispatchEvent(new CustomEvent("rustume:wasm-ready"));
+    // Store actions flush their writes synchronously, which Solid forbids
+    // while this settle callback runs; start right after the current flush.
+    onFlush(() => {
+      void startup();
+    });
+
+    async function startup(): Promise<void> {
+      try {
+        await authStore.refresh();
+      } catch (error) {
+        console.error("Failed to refresh auth state:", error);
+      }
+      if (disposed) return;
+      handleAuthQueryParams();
+      window.addEventListener("pageshow", onPageShow);
+
+      try {
+        await initWasm();
+        window.dispatchEvent(new CustomEvent("rustume:wasm-ready"));
+      } catch (e) {
+        console.error("Failed to initialize WASM:", e);
+        setWasmError(e instanceof Error ? e.message : "Failed to load");
+        // Still notify listeners so the resume list can fall back to localStorage.
+        window.dispatchEvent(new CustomEvent("rustume:wasm-ready"));
+      }
     }
+
+    return () => {
+      disposed = true;
+      window.removeEventListener("pageshow", onPageShow);
+    };
   });
 
   return (

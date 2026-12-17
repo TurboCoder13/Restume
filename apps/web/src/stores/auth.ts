@@ -1,5 +1,5 @@
 import { createRoot } from "solid-js";
-import { createStore } from "solid-js/store";
+import { createSyncStore } from "../lib/syncStore";
 import {
   type AuthProbeResult,
   type AuthUser,
@@ -19,7 +19,7 @@ interface AuthState {
 }
 
 function createAuthStore() {
-  const [state, setState] = createStore<AuthState>({
+  const [state, setState] = createSyncStore<AuthState>({
     loading: true,
     cloudEnabled: false,
     requireAuth: false,
@@ -29,25 +29,33 @@ function createAuthStore() {
 
   function applyProbe(result: AuthProbeResult) {
     if (result.mode === "self-hosted") {
-      setState({ cloudEnabled: false, requireAuth: false, user: null, loading: false });
+      setState((s) => {
+        Object.assign(s, { cloudEnabled: false, requireAuth: false, user: null, loading: false });
+      });
       return;
     }
 
-    setState({
-      cloudEnabled: true,
-      requireAuth: result.requireAuth,
-      user: result.user,
-      loading: false,
+    setState((s) => {
+      Object.assign(s, {
+        cloudEnabled: true,
+        requireAuth: result.requireAuth,
+        user: result.user,
+        loading: false,
+      });
     });
   }
 
   async function refresh() {
-    setState("loading", true);
+    setState((s) => {
+      s.loading = true;
+    });
     try {
       applyProbe(await probeAuth());
     } catch (error) {
       console.error("Failed to probe auth:", error);
-      setState({ cloudEnabled: false, requireAuth: false, user: null, loading: false });
+      setState((s) => {
+        Object.assign(s, { cloudEnabled: false, requireAuth: false, user: null, loading: false });
+      });
     }
   }
 
@@ -56,7 +64,9 @@ function createAuthStore() {
     try {
       await logout();
     } finally {
-      setState("user", null);
+      setState((s) => {
+        s.user = null;
+      });
     }
   }
 
@@ -65,22 +75,30 @@ function createAuthStore() {
   }
 
   function clearUser() {
-    setState("user", null);
+    setState((s) => {
+      s.user = null;
+    });
   }
 
   /** Open the confirm dialog (policy consent) before redirecting to WorkOS. */
   function requestSignIn() {
     if (!state.cloudEnabled) return;
-    setState("signInDialogOpen", true);
+    setState((s) => {
+      s.signInDialogOpen = true;
+    });
   }
 
   function closeSignInDialog() {
-    setState("signInDialogOpen", false);
+    setState((s) => {
+      s.signInDialogOpen = false;
+    });
   }
 
   /** Confirm consent and redirect to `/auth/login`. */
   function confirmSignIn() {
-    setState("signInDialogOpen", false);
+    setState((s) => {
+      s.signInDialogOpen = false;
+    });
     login();
   }
 

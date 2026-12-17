@@ -1,5 +1,5 @@
 import { defineConfig } from "vite";
-import solid from "vite-plugin-solid";
+import solid from "@solidjs/vite-plugin";
 import { VitePWA } from "vite-plugin-pwa";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -110,9 +110,6 @@ export default defineConfig({
       external: (id) => /\/wasm\/rustume_wasm/.test(id),
       output: {
         manualChunks(id) {
-          if (id.includes("@thisbeyond/solid-dnd")) {
-            return "solid-dnd";
-          }
           if (id.includes("@kobalte/")) {
             return "kobalte";
           }

@@ -1,4 +1,4 @@
-import { createSignal, onCleanup, onMount } from "solid-js";
+import { createSignal, onSettled } from "solid-js";
 
 function readMatches(query: string): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
@@ -17,13 +17,13 @@ function readMatches(query: string): boolean {
 export function useMediaQuery(query: string) {
   const [matches, setMatches] = createSignal(readMatches(query));
 
-  onMount(() => {
+  onSettled(() => {
     if (typeof window.matchMedia !== "function") return;
     const list = window.matchMedia(query);
     const handleChange = (event: MediaQueryListEvent) => setMatches(event.matches);
     setMatches(list.matches);
     list.addEventListener("change", handleChange);
-    onCleanup(() => list.removeEventListener("change", handleChange));
+    return () => list.removeEventListener("change", handleChange);
   });
 
   return matches;

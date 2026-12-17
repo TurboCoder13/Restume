@@ -11,8 +11,10 @@ const BASE_TITLE = "Rustume";
  * flash the base title between pages.
  */
 export function usePageTitle(title: string | (() => string | undefined)): void {
-  createEffect(() => {
-    const value = typeof title === "function" ? title() : title;
-    document.title = value ? `${value} — ${BASE_TITLE}` : BASE_TITLE;
-  });
+  createEffect(
+    () => (typeof title === "function" ? title() : title),
+    (value) => {
+      document.title = value ? `${value} — ${BASE_TITLE}` : BASE_TITLE;
+    },
+  );
 }

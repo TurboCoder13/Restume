@@ -1,8 +1,8 @@
+import { TestRouter } from "../../test/router";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { axe } from "vitest-axe";
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { axeConfig } from "../../test/a11y";
-import { Route, Router } from "@solidjs/router";
 import { HOME_LAYOUT_STORAGE_KEY, HomeLayout } from "../../lib/homeLayout";
 import { HOME_SIDEBAR_STORAGE_KEY, HomeSidebarState } from "../../lib/homeSidebar";
 import { HOME_FOLDERS_STORAGE_KEY } from "../../lib/homeFolders";
@@ -80,11 +80,7 @@ vi.mock("../../wasm/types", () => ({
 }));
 
 function renderHome() {
-  return render(() => (
-    <Router>
-      <Route path="/" component={Home} />
-    </Router>
-  ));
+  return render(() => <TestRouter routes={[{ path: "/", component: Home }]} />);
 }
 
 const openModalMock = vi.hoisted(() => vi.fn());

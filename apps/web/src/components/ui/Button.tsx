@@ -1,5 +1,5 @@
 import { Button as KobalteButton } from "@kobalte/core/button";
-import { splitProps, type ParentComponent } from "solid-js";
+import { omit, type ParentComponent } from "solid-js";
 
 export interface ButtonProps {
   variant?: "primary" | "secondary" | "ghost" | "danger";
@@ -13,17 +13,10 @@ export interface ButtonProps {
 }
 
 export const Button: ParentComponent<ButtonProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    "variant",
-    "size",
-    "disabled",
-    "loading",
-    "class",
-    "children",
-  ]);
+  const others = omit(props, "variant", "size", "disabled", "loading", "class", "children");
 
-  const variant = () => local.variant || "primary";
-  const size = () => local.size || "md";
+  const variant = () => props.variant || "primary";
+  const size = () => props.size || "md";
 
   const baseClasses =
     "inline-flex items-center justify-center font-body font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed";
@@ -51,11 +44,11 @@ export const Button: ParentComponent<ButtonProps> = (props) => {
 
   return (
     <KobalteButton
-      class={`${baseClasses} ${variantClasses[variant()]} ${sizeClasses[size()]} ${local.class || ""}`}
-      disabled={local.disabled || local.loading}
+      class={`${baseClasses} ${variantClasses[variant()]} ${sizeClasses[size()]} ${props.class || ""}`}
+      disabled={props.disabled || props.loading}
       {...others}
     >
-      {local.loading && (
+      {props.loading && (
         <svg
           class="animate-spin -ml-1 h-4 w-4"
           xmlns="http://www.w3.org/2000/svg"
@@ -78,7 +71,7 @@ export const Button: ParentComponent<ButtonProps> = (props) => {
           />
         </svg>
       )}
-      {local.children}
+      {props.children}
     </KobalteButton>
   );
 };

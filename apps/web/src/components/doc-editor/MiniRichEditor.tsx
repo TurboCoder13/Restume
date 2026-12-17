@@ -14,7 +14,8 @@
  * dialog owns the draft and commits once, on save.
  */
 
-import { For, Show, createSignal, type JSX } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { applyMarkdownCommand, type MarkdownCommand, type MarkdownSelection } from "./markdown";
 import { TOOLBAR_ACTIONS } from "./toolbarActions";
 import { ToolbarIcon } from "./icons";

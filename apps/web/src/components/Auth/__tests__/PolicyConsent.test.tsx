@@ -1,15 +1,11 @@
+import { TestRouter } from "../../../test/router";
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@solidjs/testing-library";
-import { Route, Router } from "@solidjs/router";
 import { PolicyConsent } from "../PolicyConsent";
 
 describe("PolicyConsent", () => {
   it("shows the consent line with policy links", () => {
-    render(() => (
-      <Router>
-        <Route path="/" component={() => <PolicyConsent />} />
-      </Router>
-    ));
+    render(() => <TestRouter routes={[{ path: "/", component: () => <PolicyConsent /> }]} />);
 
     expect(screen.getByTestId("policy-consent")).toBeInTheDocument();
     expect(screen.getByText(/By continuing, you agree to the/)).toBeInTheDocument();

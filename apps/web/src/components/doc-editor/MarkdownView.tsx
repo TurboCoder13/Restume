@@ -10,7 +10,8 @@
  * Parsing lives in `lib/markdownBlocks.ts`; this component only draws blocks.
  */
 
-import { For, Show, type JSX } from "solid-js";
+import { For, Show } from "solid-js";
+import { dynamic, type JSX } from "@solidjs/web";
 import {
   parseMarkdownBlocks,
   type MarkdownInline,
@@ -44,20 +45,18 @@ function Inlines(props: { inlines: MarkdownInline[] }): JSX.Element {
 
 /** One list at any nesting depth; sublists recurse. */
 function ListView(props: { list: MarkdownList }): JSX.Element {
-  const items = (
-    <For each={props.list.items}>
-      {(item) => (
-        <li>
-          <Inlines inlines={item.inlines} />
-          <Show when={item.children}>{(children) => <ListView list={children()} />}</Show>
-        </li>
-      )}
-    </For>
-  );
-  return props.list.ordered ? (
-    <ol class="doc-sheet__md-list doc-sheet__md-list--ordered">{items}</ol>
-  ) : (
-    <ul class="doc-sheet__md-list">{items}</ul>
+  const List = dynamic(() => (props.list.ordered ? "ol" : "ul"));
+  return (
+    <List class={["doc-sheet__md-list", { "doc-sheet__md-list--ordered": props.list.ordered }]}>
+      <For each={props.list.items}>
+        {(item) => (
+          <li>
+            <Inlines inlines={item.inlines} />
+            <Show when={item.children}>{(children) => <ListView list={children()} />}</Show>
+          </li>
+        )}
+      </For>
+    </List>
   );
 }
 

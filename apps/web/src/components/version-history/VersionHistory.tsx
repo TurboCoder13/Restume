@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, on, onCleanup, Show } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { Button, Modal, Spinner, toast } from "../ui";
 import { renderPreview } from "../../api/render";
 import {
@@ -117,9 +117,8 @@ export function VersionHistory() {
     }
   }
 
-  async function loadVersionList(seq: number) {
-    const id = resumeId();
-    if (!id || seq !== loadSeq) return;
+  async function loadVersionList(seq: number, id: string) {
+    if (seq !== loadSeq) return;
 
     setIsLoadingList(true);
     setLoadError(null);
@@ -152,20 +151,20 @@ export function VersionHistory() {
   }
 
   createEffect(
-    on(
-      () => [isOpen(), resumeId()] as const,
-      ([open, id]) => {
-        if (open && id) {
-          const seq = ++loadSeq;
-          void loadVersionList(seq);
-        }
-      },
-    ),
+    () => [isOpen(), resumeId()] as const,
+    ([open, id]) => {
+      if (open && id) {
+        const seq = ++loadSeq;
+        void loadVersionList(seq, id);
+      }
+    },
   );
 
+  // Invalidate in-flight loads so none writes after unmount. The preview URL
+  // signal is disposed with this component, so there is nothing to clear (and
+  // Solid 2 rejects writes during disposal).
   onCleanup(() => {
     loadSeq += 1;
-    clearPreviewUrl();
   });
 
   const handleSelect = async (entry: VersionListEntry) => {

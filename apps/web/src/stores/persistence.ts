@@ -1,5 +1,6 @@
-import { createResource, createEffect, on, onCleanup, onMount } from "solid-js";
+import { createEffect, onFlush, onSettled } from "solid-js";
 import { toast } from "../components/ui";
+import { createRefetchable } from "../lib/refetchable";
 import {
   listResumes as listWasmResumes,
   deleteResume as deleteFromWasmStorage,
@@ -486,7 +487,8 @@ async function fetchResumeList(): Promise<ResumeListItem[]> {
 // ---------------------------------------------------------------------------
 
 export function useResumeList() {
-  const [resumes, { refetch, mutate }] = createResource(fetchResumeList);
+  const list = createRefetchable(fetchResumeList);
+  const { refetch, mutate } = list;
 
   const applyChangedDetail = (detail: ResumesChangedDetail | undefined) => {
     if (!detail?.id) return;
@@ -506,23 +508,28 @@ export function useResumeList() {
     });
   };
 
+  // Refetch when the signed-in user changes once auth has settled. The
+  // compute returns a tuple, so the apply runs on every auth change and
+  // compares against the previous tuple itself (Solid 1 `on(...)` semantics:
+  // the first run only records the starting user).
   createEffect(
-    on(
-      () => [authStore.state.loading, authStore.state.user?.id] as const,
-      ([loading, userId], previous) => {
-        if (loading || previous === undefined) return;
-        const prevUserId = previous[1];
-        if (userId !== prevUserId) {
+    () => [authStore.state.loading, authStore.state.user?.id] as const,
+    ([loading, userId], previous) => {
+      if (loading || previous === undefined) return;
+      const prevUserId = previous[1];
+      if (userId !== prevUserId) {
+        // After this flush: the fetch reads auth state when it starts.
+        onFlush(() => {
           void refetch();
-        }
-      },
-    ),
+        });
+      }
+    },
   );
 
-  onMount(() => {
+  onSettled(() => {
     const onResumesChanged = (event: Event) => {
       // Patch visible rows immediately so tag/lock edits don't blank the list
-      // while createResource briefly reports loading during refetch.
+      // while the list briefly reports loading during refetch.
       applyChangedDetail((event as CustomEvent<ResumesChangedDetail>).detail);
       void refetch();
     };
@@ -531,24 +538,20 @@ export function useResumeList() {
     };
     window.addEventListener("rustume:resumes-changed", onResumesChanged);
     window.addEventListener("rustume:wasm-ready", onWasmReady);
-    onCleanup(() => {
+    return () => {
       window.removeEventListener("rustume:resumes-changed", onResumesChanged);
       window.removeEventListener("rustume:wasm-ready", onWasmReady);
-    });
+    };
   });
 
   return {
-    resumes,
+    resumes: list.value,
     // Only treat the first empty load as "loading". Background refetches keep
     // previous rows visible (avoids full-list spinner flash on tag/lock edits).
-    loading: () => resumes() === undefined && resumes.loading,
-    error: () => resumes.error,
+    loading: () => list.value() === undefined && list.loading(),
+    error: list.error,
 
     async refresh() {
-      // Solid's createResource ignores refetch() while a load was just scheduled
-      // (same-microtask debounce via `scheduled`). Yield so await refresh()
-      // always waits for a real load instead of resolving with an empty list.
-      await Promise.resolve();
       await refetch();
     },
 

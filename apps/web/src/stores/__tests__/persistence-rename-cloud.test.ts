@@ -128,18 +128,15 @@ describe("persistence store - cloud renameResume", () => {
       new cloudStorage.CloudWriteBlockedError("resume-1"),
     );
 
-    await createRoot(async (dispose) => {
-      try {
-        const store = useResumeList();
+    const [store, dispose] = createRoot((disposeRoot) => [useResumeList(), disposeRoot] as const);
+    try {
+      await expect(store.renameResume("resume-1", "New Title")).rejects.toBeInstanceOf(
+        cloudStorage.CloudWriteBlockedError,
+      );
 
-        await expect(store.renameResume("resume-1", "New Title")).rejects.toBeInstanceOf(
-          cloudStorage.CloudWriteBlockedError,
-        );
-
-        expect(toastMocks.error).not.toHaveBeenCalledWith("Failed to rename resume");
-      } finally {
-        dispose();
-      }
-    });
+      expect(toastMocks.error).not.toHaveBeenCalledWith("Failed to rename resume");
+    } finally {
+      dispose();
+    }
   });
 });

@@ -8,10 +8,11 @@
  * the toolbar and hotkeys can take back.
  */
 
+import { TestRouter } from "../../test/router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
-import { MemoryRouter, Route, createMemoryHistory } from "@solidjs/router";
-import { Suspense, type Component } from "solid-js";
+import { memoryHistory } from "@solidjs/router";
+import { type Component, Loading } from "solid-js";
 import { enterEditMode, loadDocEditorFixture, SIDEBAR_TEMPLATE } from "../../test/docEditorFixture";
 import DocEditor from "../DocEditor";
 
@@ -56,15 +57,12 @@ const DEBOUNCE_MS = 600;
 const SAVE_DELAY_MS = 1100;
 
 function renderAt(component: Component) {
-  const history = createMemoryHistory();
-  history.set({ value: `/edit/${resumeId.value}`, scroll: false, replace: true });
+  const history = memoryHistory(`/edit/${resumeId.value}`);
 
   return render(() => (
-    <Suspense fallback={<p>Loading route</p>}>
-      <MemoryRouter history={history}>
-        <Route path="/edit/:id" component={component} />
-      </MemoryRouter>
-    </Suspense>
+    <Loading fallback={<p>Loading route</p>}>
+      <TestRouter routes={[{ path: "/edit/:id", component: component }]} history={history} />
+    </Loading>
   ));
 }
 
@@ -289,6 +287,7 @@ describe("DocEditor undo, autosave, and version history", () => {
     await waitFor(() =>
       expect(screen.getByRole("dialog", { name: "Version History" })).toBeInTheDocument(),
     );
-    expect(screen.getByText(/No saved versions yet/)).toBeInTheDocument();
+    // The dialog can now mount before the list load resolves; wait for it.
+    expect(await screen.findByText(/No saved versions yet/)).toBeInTheDocument();
   });
 });

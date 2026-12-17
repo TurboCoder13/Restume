@@ -22,7 +22,8 @@
  * user still needs the path.
  */
 
-import { Show, type JSX } from "solid-js";
+import { Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { EyeIcon, PageBreakIcon } from "./icons";
 import { useSheetEditable } from "./sheetMode";
 import {
@@ -73,8 +74,10 @@ function ActionButton(props: {
   return (
     <button
       type="button"
-      class={`doc-sheet__entry-act ${props.class ?? ""}`}
-      classList={{ "doc-sheet__entry-act--kb-only": props.isKeyboardOnly === true }}
+      class={[
+        `doc-sheet__entry-act ${props.class ?? ""}`,
+        { "doc-sheet__entry-act--kb-only": props.isKeyboardOnly === true },
+      ]}
       aria-label={props.label}
       title={props.label}
       onClick={(event) => {
@@ -135,8 +138,7 @@ function InsertBreakButton(props: { label: string; action: InsertBreakAction }):
 export function EntryActions(props: EntryActionsProps): JSX.Element {
   return (
     <div
-      class="doc-sheet__entry-actions"
-      classList={{ "doc-sheet__entry-actions--compact": props.isCompact }}
+      class={["doc-sheet__entry-actions", { "doc-sheet__entry-actions--compact": props.isCompact }]}
       role="group"
       aria-label={`${props.label} actions`}
     >
@@ -263,13 +265,15 @@ export function SortableEntry(props: SortableEntryProps): JSX.Element {
 
   return (
     <article
-      class={`doc-sheet__entry-row ${props.class ?? ""}`}
-      classList={{
-        "doc-sheet__entry-row--compact": props.isCompact === true,
-        "doc-sheet__entry-row--edit": isEditable(),
-        "doc-sheet__entry-row--hidden": props.isHidden,
-        "doc-sheet__entry-row--dragging": isDragging(),
-      }}
+      class={[
+        `doc-sheet__entry-row ${props.class ?? ""}`,
+        {
+          "doc-sheet__entry-row--compact": props.isCompact === true,
+          "doc-sheet__entry-row--edit": isEditable(),
+          "doc-sheet__entry-row--hidden": props.isHidden,
+          "doc-sheet__entry-row--dragging": isDragging(),
+        },
+      ]}
       data-entry-id={props.itemId}
       title={
         isEditable()
@@ -278,7 +282,7 @@ export function SortableEntry(props: SortableEntryProps): JSX.Element {
             : "Double-click to edit"
           : undefined
       }
-      draggable={isEditable()}
+      draggable={isEditable() ? "true" : "false"}
       onClick={(event) => {
         // Compact rows: the whole row is the edit affordance. Presses on the
         // grip or any button keep their own behaviour.

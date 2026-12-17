@@ -29,7 +29,8 @@
  * through a `resumeStore` action (see `docEdits.ts`).
  */
 
-import { For, Show, createEffect, createMemo, createSignal, onCleanup, type JSX } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { CustomSectionDialog } from "./CustomSectionDialog";
 import { ContactBlock, NameHeader, SheetAvatar } from "./DocHeader";
 import { DocSection } from "./DocSection";
@@ -123,8 +124,7 @@ function clampSidebarWidth(px: number): number {
 function SheetOverflowGuides(props: { sheet: () => HTMLElement | undefined }): JSX.Element {
   const [lines, setLines] = createSignal<number[]>([]);
 
-  createEffect(() => {
-    const element = props.sheet();
+  createEffect(props.sheet, (element) => {
     if (!element) return;
     const measure = (): void => {
       let height = 0;
@@ -143,7 +143,7 @@ function SheetOverflowGuides(props: { sheet: () => HTMLElement | undefined }): J
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    onCleanup(() => observer.disconnect());
+    return () => observer.disconnect();
   });
 
   return (
@@ -209,9 +209,12 @@ export function DocSheet(props: DocSheetProps): JSX.Element {
   };
   const isEditable = (): boolean => mode() === "edit";
 
-  createEffect(() => {
-    props.onScaleChange?.({ scale: scale(), interactive: scaleInteractive() });
-  });
+  createEffect(
+    () => ({ scale: scale(), interactive: scaleInteractive() }),
+    (info) => {
+      props.onScaleChange?.(info);
+    },
+  );
 
   const widthObserver =
     typeof ResizeObserver === "undefined"
@@ -367,12 +370,14 @@ export function DocSheet(props: DocSheetProps): JSX.Element {
     typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => measurePages());
   onCleanup(() => observer?.disconnect());
 
-  createEffect(() => {
-    // Re-measure whenever the drawn structure or geometry changes; the DOM for
-    // the new structure only exists once the current render pass has flushed.
-    void [pages(), mode(), sidebarWidth()];
-    queueMicrotask(() => measurePages());
-  });
+  // Re-measure whenever the drawn structure or geometry changes; the DOM for
+  // the new structure only exists once the current render pass has flushed.
+  createEffect(
+    () => [pages(), mode(), sidebarWidth()],
+    () => {
+      queueMicrotask(() => measurePages());
+    },
+  );
 
   // The cards the sheet draws. Drawn-ness depends on visibility, never on
   // placement — so the set stays valid for a layout about to change.
@@ -624,8 +629,10 @@ export function DocSheet(props: DocSheetProps): JSX.Element {
         <Show when={isEditable()}>
           <button
             type="button"
-            class="doc-sheet__add-section-block"
-            classList={{ "doc-sheet__add-section-block--drop-hint": isEndDropTarget() }}
+            class={[
+              "doc-sheet__add-section-block",
+              { "doc-sheet__add-section-block--drop-hint": isEndDropTarget() },
+            ]}
             data-testid="doc-sheet-add-section"
             onClick={openSections}
             onDragEnter={trackEndDrop}
@@ -670,7 +677,7 @@ export function DocSheet(props: DocSheetProps): JSX.Element {
         when={frameProps.isAside === true}
         fallback={
           <div
-            classList={classes()}
+            class={classes()}
             data-testid="doc-sheet-column"
             data-column-role={frameProps.role}
             data-column-index={frameProps.columnIndex}
@@ -681,7 +688,7 @@ export function DocSheet(props: DocSheetProps): JSX.Element {
         }
       >
         <aside
-          classList={classes()}
+          class={classes()}
           data-testid="doc-sheet-column"
           data-column-role={frameProps.role}
           data-column-index={frameProps.columnIndex}
@@ -708,10 +715,12 @@ export function DocSheet(props: DocSheetProps): JSX.Element {
 
     return (
       <div
-        class="doc-sheet__side-resize"
-        classList={{
-          "doc-sheet__side-resize--right": handleProps.isRightSidebar,
-        }}
+        class={[
+          "doc-sheet__side-resize",
+          {
+            "doc-sheet__side-resize--right": handleProps.isRightSidebar,
+          },
+        ]}
         role="separator"
         aria-orientation="vertical"
         aria-label="Resize sidebar"
@@ -887,11 +896,13 @@ export function DocSheet(props: DocSheetProps): JSX.Element {
         <div class="doc-sheet__split">
           <Show when={isFirst}>
             <div
-              class="doc-sheet__banner"
-              classList={{
-                "doc-sheet__banner--tint": headerStyle() === "banner",
-                "doc-sheet__banner--boxed": headerStyle() === "boxed",
-              }}
+              class={[
+                "doc-sheet__banner",
+                {
+                  "doc-sheet__banner--tint": headerStyle() === "banner",
+                  "doc-sheet__banner--boxed": headerStyle() === "boxed",
+                },
+              ]}
             >
               <SheetAvatar basics={props.resume.basics} />
               <NameHeader basics={props.resume.basics} />
@@ -911,11 +922,13 @@ export function DocSheet(props: DocSheetProps): JSX.Element {
     const isLeft = layoutMode() === "sidebar-left";
     return (
       <div
-        class="doc-sheet__grid"
-        classList={{
-          "doc-sheet__grid--side-left": isLeft,
-          "doc-sheet__grid--side-right": !isLeft,
-        }}
+        class={[
+          "doc-sheet__grid",
+          {
+            "doc-sheet__grid--side-left": isLeft,
+            "doc-sheet__grid--side-right": !isLeft,
+          },
+        ]}
       >
         <Show
           when={isLeft}
@@ -957,8 +970,8 @@ export function DocSheet(props: DocSheetProps): JSX.Element {
   }
 
   return (
-    <SheetModeContext.Provider value={mode}>
-      <SheetDndContext.Provider value={dnd}>
+    <SheetModeContext value={mode}>
+      <SheetDndContext value={dnd}>
         <div
           ref={(element) => {
             widthObserver?.observe(element);
@@ -1003,26 +1016,26 @@ export function DocSheet(props: DocSheetProps): JSX.Element {
                   root = element;
                   observer?.observe(element);
                 }}
-                class={
+                class={[
                   `doc-sheet doc-sheet--tpl-${props.resume.metadata.template} ` +
-                  `doc-sheet--layout-${layoutMode()} doc-sheet--head-${headerStyle()} ` +
-                  `doc-sheet--heading-${chrome().headingStyle} ` +
-                  `doc-sheet--side-heading-${chrome().sidebarHeadingStyle} ` +
-                  `doc-sheet--heading-case-${chrome().headingCase} ` +
-                  `doc-sheet--heading-ink-${chrome().headingInk} ` +
-                  `doc-sheet--side-heading-ink-${chrome().sidebarHeadingInk} ` +
-                  `doc-sheet--keywords-${chrome().keywordStyle} ` +
-                  `doc-sheet--font-${chrome().fontBody}`
-                }
-                classList={{
-                  "doc-sheet--editing": isEditable(),
-                  "doc-sheet--done": !isEditable(),
-                  "doc-sheet--sidebar-tint": chrome().sidebarTint,
-                  "doc-sheet--header-rule": chrome().headerRule,
-                  /* glalie Typst `set par(justify: true)` — scoped class so
+                    `doc-sheet--layout-${layoutMode()} doc-sheet--head-${headerStyle()} ` +
+                    `doc-sheet--heading-${chrome().headingStyle} ` +
+                    `doc-sheet--side-heading-${chrome().sidebarHeadingStyle} ` +
+                    `doc-sheet--heading-case-${chrome().headingCase} ` +
+                    `doc-sheet--heading-ink-${chrome().headingInk} ` +
+                    `doc-sheet--side-heading-ink-${chrome().sidebarHeadingInk} ` +
+                    `doc-sheet--keywords-${chrome().keywordStyle} ` +
+                    `doc-sheet--font-${chrome().fontBody}`,
+                  {
+                    "doc-sheet--editing": isEditable(),
+                    "doc-sheet--done": !isEditable(),
+                    "doc-sheet--sidebar-tint": chrome().sidebarTint,
+                    "doc-sheet--header-rule": chrome().headerRule,
+                    /* glalie Typst `set par(justify: true)` — scoped class so
                      tests can pin it without a chrome-field fork (#860). */
-                  "doc-sheet--justify-body": props.resume.metadata.template === "glalie",
-                }}
+                    "doc-sheet--justify-body": props.resume.metadata.template === "glalie",
+                  },
+                ]}
                 data-testid="doc-sheet"
                 /* `data-sheet-mode` + `doc-sheet--done`/`--editing` let CSS
                    scope Done-mode PDF fidelity (education date face) without
@@ -1086,7 +1099,7 @@ export function DocSheet(props: DocSheetProps): JSX.Element {
             <PageCountPill count={measuredPages()} />
           </div>
         </div>
-      </SheetDndContext.Provider>
-    </SheetModeContext.Provider>
+      </SheetDndContext>
+    </SheetModeContext>
   );
 }

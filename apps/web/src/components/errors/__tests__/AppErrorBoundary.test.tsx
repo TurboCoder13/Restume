@@ -1,6 +1,6 @@
+import { TestRouter } from "../../../test/router";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@solidjs/testing-library";
-import { Route, Router } from "@solidjs/router";
 import { AppErrorBoundary } from "../AppErrorBoundary";
 
 function ThrowingChild(): null {
@@ -12,16 +12,18 @@ describe("AppErrorBoundary", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
 
     render(() => (
-      <Router>
-        <Route
-          path="*"
-          component={() => (
-            <AppErrorBoundary>
-              <ThrowingChild />
-            </AppErrorBoundary>
-          )}
-        />
-      </Router>
+      <TestRouter
+        routes={[
+          {
+            path: "*",
+            component: () => (
+              <AppErrorBoundary>
+                <ThrowingChild />
+              </AppErrorBoundary>
+            ),
+          },
+        ]}
+      />
     ));
 
     expect(screen.getByTestId("app-error-boundary")).toBeInTheDocument();
@@ -45,16 +47,18 @@ describe("AppErrorBoundary", () => {
     }
 
     render(() => (
-      <Router>
-        <Route
-          path="*"
-          component={() => (
-            <AppErrorBoundary>
-              <MaybeThrowingChild />
-            </AppErrorBoundary>
-          )}
-        />
-      </Router>
+      <TestRouter
+        routes={[
+          {
+            path: "*",
+            component: () => (
+              <AppErrorBoundary>
+                <MaybeThrowingChild />
+              </AppErrorBoundary>
+            ),
+          },
+        ]}
+      />
     ));
 
     expect(screen.getByTestId("app-error-boundary")).toBeInTheDocument();

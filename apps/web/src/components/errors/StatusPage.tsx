@@ -1,5 +1,5 @@
-import { A } from "@solidjs/router";
-import { Show, type JSX } from "solid-js";
+import { Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Button } from "../ui";
 
 export interface StatusPageAction {
@@ -78,12 +78,12 @@ export function StatusPage(props: StatusPageProps) {
             }
           >
             {(href) => (
-              <A
+              <a
                 href={href()}
                 class="inline-flex items-center justify-center rounded-lg bg-ink px-6 py-3 text-base font-medium text-paper shadow-soft transition-all hover:bg-ink/90"
               >
                 {props.primaryAction.label}
-              </A>
+              </a>
             )}
           </Show>
 
@@ -102,9 +102,9 @@ export function StatusPage(props: StatusPageProps) {
                 }
               >
                 {(href) => (
-                  <A href={href()} class="text-sm font-medium text-accent hover:underline">
+                  <a href={href()} class="text-sm font-medium text-accent hover:underline">
                     {action().label}
-                  </A>
+                  </a>
                 )}
               </Show>
             )}

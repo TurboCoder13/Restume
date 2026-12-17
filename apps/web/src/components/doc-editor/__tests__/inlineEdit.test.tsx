@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { loadDocEditorFixture, SINGLE_TEMPLATE } from "../../../test/docEditorFixture";
 import { DocSheet } from "../DocSheet";
 import type { ResumeData } from "../../../wasm/types";
@@ -89,7 +89,7 @@ describe("document sheet modal editing (owner decision 2026-08-04)", () => {
     expect(screen.getByRole("dialog", { name: "Edit · Name" })).toBeInTheDocument();
   });
 
-  it("commits a basics field on Save, through one store action", () => {
+  it("commits a basics field on Save, through one store action", async () => {
     renderSheet();
 
     const dialog = openField("Mireille Okafor", "Edit · Name", header());
@@ -98,7 +98,8 @@ describe("document sheet modal editing (owner decision 2026-08-04)", () => {
 
     expect(store.updateBasics).toHaveBeenCalledExactlyOnceWith("name", "Ada Lovelace");
     expect(writeCount()).toBe(1);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    // Kobalte 2 unmounts a closed dialog after its exit transition, not inline.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("commits on Enter inside the one-field dialog", () => {
@@ -336,7 +337,7 @@ describe("summary markdown dialog", () => {
     expect(writeCount()).toBe(1);
   });
 
-  it("discards on Escape without writing", () => {
+  it("discards on Escape without writing", async () => {
     const dialog = openSummary();
     const textarea = editor(dialog);
     fireEvent.input(textarea, { target: { value: "discarded" } });
@@ -344,6 +345,7 @@ describe("summary markdown dialog", () => {
     fireEvent.keyDown(textarea, { key: "Escape" });
 
     expect(writeCount()).toBe(0);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    // Kobalte 2 unmounts a closed dialog after its exit transition, not inline.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });

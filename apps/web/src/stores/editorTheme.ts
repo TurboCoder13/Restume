@@ -1,6 +1,6 @@
-import { createStore } from "solid-js/store";
 import type { ThemeFlavor, ThemeTokens } from "@lgtm-hq/turbo-themes";
 import { toast } from "../components/ui";
+import { createSyncStore } from "../lib/syncStore";
 
 const STORAGE_KEY = "rustume-editor-theme";
 const DEFAULT_THEME_ID = "catppuccin-mocha";
@@ -65,7 +65,7 @@ function getInitialThemeId(): { themeId: string; failed: boolean } {
 }
 
 const initialTheme = getInitialThemeId();
-const [state, setState] = createStore<EditorThemeState>({
+const [state, setState] = createSyncStore<EditorThemeState>({
   themeId: initialTheme.themeId,
   savedThemeLoadFailed: initialTheme.failed,
   flavorsReady: false,
@@ -113,11 +113,15 @@ export function useEditorTheme() {
 
     async ensureFlavorsLoaded(): Promise<readonly ThemeFlavor[]> {
       const flavors = await loadThemeFlavors();
-      setState("flavorsReady", true);
+      setState((s) => {
+        s.flavorsReady = true;
+      });
 
       if (state.savedThemeLoadFailed) {
         toast.warning("Could not load saved theme preference");
-        setState("savedThemeLoadFailed", false);
+        setState((s) => {
+          s.savedThemeLoadFailed = false;
+        });
       }
 
       const savedExists = flavors.some((flavor) => flavor.id === state.themeId);
@@ -126,7 +130,9 @@ export function useEditorTheme() {
         const fallbackId = flavors.some((flavor) => flavor.id === systemDefaultId)
           ? systemDefaultId
           : DEFAULT_THEME_ID;
-        setState("themeId", fallbackId);
+        setState((s) => {
+          s.themeId = fallbackId;
+        });
         // Only persist corrections for explicit saved preferences. System-derived
         // defaults should stay ephemeral so future visits can re-read color scheme.
         let hadSavedPreference = false;
@@ -161,7 +167,9 @@ export function useEditorTheme() {
         return;
       }
 
-      setState("themeId", themeId);
+      setState((s) => {
+        s.themeId = themeId;
+      });
       try {
         localStorage.setItem(STORAGE_KEY, themeId);
       } catch {
