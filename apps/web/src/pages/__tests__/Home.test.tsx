@@ -1,8 +1,8 @@
+import { TestRouter } from "../../test/router";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { axe } from "vitest-axe";
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { axeConfig } from "../../test/a11y";
-import { Route, Router } from "@solidjs/router";
 import { HOME_LAYOUT_STORAGE_KEY, HomeLayout } from "../../lib/homeLayout";
 import { HOME_SIDEBAR_STORAGE_KEY, HomeSidebarState } from "../../lib/homeSidebar";
 import { HOME_FOLDERS_STORAGE_KEY } from "../../lib/homeFolders";
@@ -80,11 +80,7 @@ vi.mock("../../wasm/types", () => ({
 }));
 
 function renderHome() {
-  return render(() => (
-    <Router>
-      <Route path="/" component={Home} />
-    </Router>
-  ));
+  return render(() => <TestRouter routes={[{ path: "/", component: Home }]} />);
 }
 
 const openModalMock = vi.hoisted(() => vi.fn());
@@ -923,6 +919,28 @@ describe("Home folder scopes", () => {
     await waitFor(() => {
       expect(patchResumeListMetaMock).toHaveBeenCalledWith("1", { folder: null });
     });
+  });
+
+  it("keeps the picked folder shown while the filing save is in flight", async () => {
+    let finishSave!: () => void;
+    patchResumeListMetaMock.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishSave = resolve;
+        }),
+    );
+    renderHome();
+    const select = screen.getByLabelText<HTMLSelectElement>("Folder for Jane Doe — Designer");
+
+    fireEvent.change(select, { target: { value: "Applications" } });
+
+    // The control is disabled while the save runs; it must not snap back to
+    // the old folder in the meantime.
+    await waitFor(() => expect(select).toBeDisabled());
+    expect(select.value).toBe("Applications");
+
+    finishSave();
+    await waitFor(() => expect(select).not.toBeDisabled());
   });
 
   it("carries every filed resume across when a folder is renamed", async () => {

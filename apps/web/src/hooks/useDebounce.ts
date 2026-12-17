@@ -1,15 +1,15 @@
-import { createSignal, createEffect, onCleanup, type Accessor } from "solid-js";
+import { type Accessor, createEffect, createSignal, onCleanup, untrack } from "solid-js";
 
 export function useDebounce<T>(value: Accessor<T>, delay: number): Accessor<T> {
-  const [debouncedValue, setDebouncedValue] = createSignal<T>(value());
+  // Seed once with the value at creation time: the debounced copy must not
+  // follow `value` until the delay has passed, so the seed reads untracked.
+  const [debouncedValue, setDebouncedValue] = createSignal<T>(() => untrack(value));
 
-  createEffect(() => {
-    const currentValue = value();
+  createEffect(value, (currentValue) => {
     const timer = setTimeout(() => {
       setDebouncedValue(() => currentValue);
     }, delay);
-
-    onCleanup(() => clearTimeout(timer));
+    return () => clearTimeout(timer);
   });
 
   return debouncedValue;

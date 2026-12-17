@@ -1,4 +1,5 @@
-import { For, onCleanup, onMount, Show, type JSX } from "solid-js";
+import { For, onSettled, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Button } from "../../components/ui";
 import {
   folderScope,
@@ -80,7 +81,7 @@ function ScopeRow(props: {
     <button
       type="button"
       class={rowClass(props.active)}
-      aria-pressed={props.active}
+      aria-pressed={props.active ? "true" : "false"}
       onClick={props.onSelect}
       data-testid={props.testId}
     >
@@ -138,7 +139,7 @@ function FolderNameField(props: {
           focus:ring-1 focus:ring-accent/30"
         placeholder={props.placeholder}
         aria-label={props.ariaLabel}
-        maxLength={MAX_FOLDER_NAME_LENGTH}
+        maxlength={MAX_FOLDER_NAME_LENGTH}
         value={props.value}
         data-testid={props.testId}
         onInput={(event) => props.onInput(event.currentTarget.value)}
@@ -174,7 +175,7 @@ function FolderRow(props: {
       <button
         type="button"
         class={rowClass(props.active)}
-        aria-pressed={props.active}
+        aria-pressed={props.active ? "true" : "false"}
         onClick={props.onSelect}
         data-testid={`home-scope-folder-${props.folder}`}
       >
@@ -265,7 +266,7 @@ export function HomeSidebar(props: { home: HomePageModel; isDrawer: () => boolea
     if (props.isDrawer()) home.setSidebarOpen(false);
   };
 
-  onMount(() => {
+  onSettled(() => {
     // Whatever opened the drawer gets focus back when it goes away, so a
     // keyboard user resumes where they left off instead of at the document.
     const invoker = props.isDrawer() ? document.activeElement : null;
@@ -283,16 +284,16 @@ export function HomeSidebar(props: { home: HomePageModel; isDrawer: () => boolea
     };
     document.addEventListener("keydown", handleKeyDown);
 
-    onCleanup(() => {
+    if (props.isDrawer()) rail?.focus();
+
+    return () => {
       document.removeEventListener("keydown", handleKeyDown);
       // Deferred: the toggle sits inside the library, which is still `inert`
       // until this same update clears it — an inert element cannot take focus.
       queueMicrotask(() => {
         if (invoker instanceof HTMLElement && document.contains(invoker)) invoker.focus();
       });
-    });
-
-    if (props.isDrawer()) rail?.focus();
+    };
   });
 
   return (

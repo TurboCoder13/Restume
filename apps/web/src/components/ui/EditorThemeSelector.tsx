@@ -1,4 +1,5 @@
-import { createResource, For, Show, createMemo, onMount } from "solid-js";
+import { createMemo, For, onSettled, Show } from "solid-js";
+import { createRefetchable } from "../../lib/refetchable";
 import { DropdownMenu } from "@kobalte/core/dropdown-menu";
 import { editorThemeStore, loadThemeFlavors, type ThemeFlavor } from "../../stores/editorTheme";
 import { Spinner } from "./Spinner";
@@ -9,9 +10,10 @@ interface ThemeGroup {
 }
 
 export function EditorThemeSelector() {
-  const [flavors] = createResource(loadThemeFlavors);
+  const flavorList = createRefetchable(loadThemeFlavors);
+  const flavors = flavorList.value;
 
-  onMount(() => {
+  onSettled(() => {
     void editorThemeStore.ensureFlavorsLoaded();
   });
 
@@ -32,7 +34,7 @@ export function EditorThemeSelector() {
 
   return (
     <Show
-      when={!flavors.loading && flavors()}
+      when={!flavorList.loading() && flavors()}
       fallback={
         <div class="flex items-center gap-2 px-2 py-1.5">
           <Spinner class="w-4 h-4" />

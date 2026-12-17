@@ -71,3 +71,21 @@ run under a WCAG-tag selection).
 - Cross-language lint/format: `uv run lintro chk` / `uv run lintro fmt`.
 - Server DB integration tests need Postgres via `TEST_DATABASE_URL`
   (`scripts/ci/testing/rust/setup-postgres-test-db.sh`); optional otherwise.
+
+### Solid 2 conventions (`apps/web`)
+
+The web app runs on Solid 2 (`solid-js` 2, `@solidjs/web`, `@solidjs/router` 2,
+Kobalte 2). `node_modules/solid-js/CHEATSHEET.md` is the reference; the
+app-specific rules are:
+
+- App stores (`src/stores`) are built on `createSyncStore`
+  (`src/lib/syncStore.ts`): an action's write is readable on the next line, as
+  in Solid 1. Call actions from event handlers, timers and async code. From an
+  effect callback or an `onSettled` body, wrap the call in `onFlush(...)`; from
+  a component body or a memo, a write throws.
+- Effects are split: `createEffect(compute, apply)`. Read reactive values in
+  the compute; the apply acts only on what the compute returned.
+- Tests: `fireEvent` flushes Solid's batch (configured in `src/test/setup.ts`).
+  After a direct signal write or a raw `dispatchEvent`, call `flush()` before
+  asserting. Kobalte 2 unmounts a closed dialog after its exit transition, so
+  wait for it to leave the DOM rather than asserting it is gone at once.

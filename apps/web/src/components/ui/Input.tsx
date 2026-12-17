@@ -1,5 +1,5 @@
 import { TextField } from "@kobalte/core/text-field";
-import { splitProps, Show } from "solid-js";
+import { omit, Show } from "solid-js";
 
 export interface InputProps {
   label?: string;
@@ -17,7 +17,8 @@ export interface InputProps {
 }
 
 export function Input(props: InputProps) {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     "label",
     "description",
     "error",
@@ -30,45 +31,45 @@ export function Input(props: InputProps) {
     "required",
     "class",
     "inputClass",
-  ]);
+  );
 
   return (
     <TextField
-      class={`flex flex-col gap-1.5 ${local.class || ""}`}
-      value={local.value}
-      onChange={local.onChange}
-      disabled={local.disabled}
-      validationState={local.error ? "invalid" : "valid"}
+      class={`flex flex-col gap-1.5 ${props.class || ""}`}
+      value={props.value}
+      onChange={props.onChange}
+      disabled={props.disabled}
+      validationState={props.error ? "invalid" : "valid"}
     >
-      <Show when={local.label}>
+      <Show when={props.label}>
         <TextField.Label class="font-mono text-xs uppercase tracking-wider text-stone">
-          {local.label}
-          {local.required && <span class="text-accent ml-0.5">*</span>}
+          {props.label}
+          {props.required && <span class="text-accent ml-0.5">*</span>}
         </TextField.Label>
       </Show>
 
       <TextField.Input
-        type={local.type || "text"}
-        placeholder={local.placeholder}
-        onInput={(e) => local.onInput?.(e.currentTarget.value)}
+        type={props.type || "text"}
+        placeholder={props.placeholder}
+        onInput={(e) => props.onInput?.(e.currentTarget.value)}
         class={`w-full px-3 py-2 bg-paper border border-border rounded-lg font-body text-ink
           placeholder:text-stone/50
           focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent
           disabled:bg-surface disabled:text-stone disabled:cursor-not-allowed
           transition-colors duration-150
-          ${local.error ? "border-red-500 focus:border-red-500 focus:ring-red-500" : ""}
-          ${local.inputClass || ""}`}
+          ${props.error ? "border-red-500 focus:border-red-500 focus:ring-red-500" : ""}
+          ${props.inputClass || ""}`}
         {...others}
       />
 
-      <Show when={local.description && !local.error}>
+      <Show when={props.description && !props.error}>
         <TextField.Description class="text-xs text-stone">
-          {local.description}
+          {props.description}
         </TextField.Description>
       </Show>
 
-      <Show when={local.error}>
-        <TextField.ErrorMessage class="text-xs text-red-600">{local.error}</TextField.ErrorMessage>
+      <Show when={props.error}>
+        <TextField.ErrorMessage class="text-xs text-red-600">{props.error}</TextField.ErrorMessage>
       </Show>
     </TextField>
   );

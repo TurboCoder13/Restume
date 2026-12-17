@@ -1,4 +1,4 @@
-import { Show, createEffect, createSignal } from "solid-js";
+import { createEffect, createSignal, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import { deleteAccount } from "../api/account";
 import { downloadResumesJson, downloadResumesPdf } from "../api/export";
@@ -49,8 +49,8 @@ export default function Account() {
   const [exportingJson, setExportingJson] = createSignal(false);
   const [exportingPdf, setExportingPdf] = createSignal(false);
 
-  createEffect(() => {
-    if (!deleteModalOpen()) {
+  createEffect(deleteModalOpen, (open) => {
+    if (!open) {
       setDeleteConfirmation("");
       setResumeCount(null);
       return;

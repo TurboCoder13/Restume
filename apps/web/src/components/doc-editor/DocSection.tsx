@@ -22,7 +22,8 @@
  * `docEdits` — one action, one undo entry.
  */
 
-import { For, Show, createSignal, type JSX } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { EditableField } from "./EditableField";
 import { ItemDialog } from "./ItemDialog";
 import { MarkdownView } from "./MarkdownView";
@@ -206,9 +207,7 @@ function LevelDots(props: { value: number }): JSX.Element {
   return (
     <span class="doc-sheet__lang-dots" role="img" aria-label={`Level ${level()} of ${MAX_LEVEL}`}>
       <For each={Array.from({ length: MAX_LEVEL }, (_, index) => index)}>
-        {(index) => (
-          <i classList={{ "doc-sheet__lang-dot--on": index < level() }} aria-hidden="true" />
-        )}
+        {(index) => <i class={{ "doc-sheet__lang-dot--on": index < level() }} aria-hidden="true" />}
       </For>
     </span>
   );
@@ -344,7 +343,7 @@ export function DocSection(props: DocSectionProps): JSX.Element {
 
   /** Whole-surface card drag and drop-target wiring (spec §2.5). */
   const cardDragProps = (): JSX.HTMLAttributes<HTMLElement> => ({
-    draggable: isEditable() && !isContinuation(),
+    draggable: isEditable() && !isContinuation() ? "true" : "false",
     onMouseDown: (event: MouseEvent) => {
       // Record only — never preventDefault here (pinned Chromium bug).
       pressTarget = event.target as HTMLElement;
@@ -493,10 +492,7 @@ export function DocSection(props: DocSectionProps): JSX.Element {
           <div class="doc-sheet__edu-school">{school()}</div>
         </Show>
         <Show when={hasText(item.date)}>
-          <div
-            class="doc-sheet__edu-date"
-            classList={{ "doc-sheet__edu-date--body": !isEditable() }}
-          >
+          <div class={["doc-sheet__edu-date", { "doc-sheet__edu-date--body": !isEditable() }]}>
             <Slot field={bind(item.date, "Date", "date")} />
           </div>
         </Show>
@@ -706,7 +702,7 @@ export function DocSection(props: DocSectionProps): JSX.Element {
               {(entry) => (
                 <li
                   data-entry-id={entry.id}
-                  classList={{ "doc-sheet__entry-row--hidden": entry.hidden }}
+                  class={{ "doc-sheet__entry-row--hidden": entry.hidden }}
                 >
                   <Show when={isEditable()} fallback={entry.item.name}>
                     <button
@@ -731,8 +727,10 @@ export function DocSection(props: DocSectionProps): JSX.Element {
             <For each={entries()}>
               {(entry) => (
                 <span
-                  class="doc-sheet__skill-chip"
-                  classList={{ "doc-sheet__entry-row--hidden": entry.hidden }}
+                  class={[
+                    "doc-sheet__skill-chip",
+                    { "doc-sheet__entry-row--hidden": entry.hidden },
+                  ]}
                   data-entry-id={entry.id}
                 >
                   <Show when={isEditable()} fallback={entry.item.name}>

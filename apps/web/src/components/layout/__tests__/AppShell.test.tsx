@@ -1,7 +1,7 @@
+import { TestRouter } from "../../../test/router";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { fireEvent, render, screen } from "@solidjs/testing-library";
-import { Route, Router } from "@solidjs/router";
 import { axeConfig } from "../../../test/a11y";
 import { homeSidebarOpen, setHomeSidebarOpen } from "../../../stores/homeSidebar";
 import { uiStore } from "../../../stores/ui";
@@ -51,16 +51,18 @@ vi.mock("@solidjs/router", async (importOriginal) => {
 describe("AppShell header", () => {
   function renderShell() {
     return render(() => (
-      <Router>
-        <Route
-          path="*"
-          component={() => (
-            <AppShell>
-              <div>Page content</div>
-            </AppShell>
-          )}
-        />
-      </Router>
+      <TestRouter
+        routes={[
+          {
+            path: "*",
+            component: () => (
+              <AppShell>
+                <div>Page content</div>
+              </AppShell>
+            ),
+          },
+        ]}
+      />
     ));
   }
 
@@ -119,16 +121,18 @@ describe("AppShell header", () => {
 describe("AppShell accessibility", () => {
   it("includes a skip link targeting the main landmark", () => {
     render(() => (
-      <Router>
-        <Route
-          path="*"
-          component={() => (
-            <AppShell>
-              <div>Page content</div>
-            </AppShell>
-          )}
-        />
-      </Router>
+      <TestRouter
+        routes={[
+          {
+            path: "*",
+            component: () => (
+              <AppShell>
+                <div>Page content</div>
+              </AppShell>
+            ),
+          },
+        ]}
+      />
     ));
 
     const skipLink = screen.getByRole("link", { name: "Skip to content" });
@@ -138,16 +142,18 @@ describe("AppShell accessibility", () => {
 
   it("has no axe violations when rendered", async () => {
     const { container } = render(() => (
-      <Router>
-        <Route
-          path="*"
-          component={() => (
-            <AppShell>
-              <div>Page content</div>
-            </AppShell>
-          )}
-        />
-      </Router>
+      <TestRouter
+        routes={[
+          {
+            path: "*",
+            component: () => (
+              <AppShell>
+                <div>Page content</div>
+              </AppShell>
+            ),
+          },
+        ]}
+      />
     ));
 
     expect(await axe(container, axeConfig)).toHaveNoViolations();

@@ -7,7 +7,7 @@
  * found", and never letting a slow load overwrite a newer route's state.
  */
 
-import { type Accessor, createEffect, createSignal, on } from "solid-js";
+import { type Accessor, createEffect, createSignal, onFlush } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import { toast } from "../components/ui";
 import { bypassNextNavigationGuard } from "./useNavigationGuard";
@@ -118,11 +118,14 @@ export function useResumeRouteLoad(id: Accessor<string | undefined>): ResumeRout
   }
 
   // Reload whenever the route id changes (Create Resume navigates /edit/:id → /edit/:id).
-  createEffect(
-    on(id, (resumeId) => {
+  // Started right after the flush that ran this effect: switching resumes
+  // saves the previous one first, and store actions flush their writes
+  // synchronously, which is not possible while an effect callback runs.
+  createEffect(id, (resumeId) => {
+    onFlush(() => {
       void attemptLoad(resumeId);
-    }),
-  );
+    });
+  });
 
   return {
     isLoading,

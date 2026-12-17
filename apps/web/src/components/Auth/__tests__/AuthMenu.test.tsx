@@ -1,6 +1,6 @@
+import { TestRouter } from "../../../test/router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@solidjs/testing-library";
-import { Route, Router } from "@solidjs/router";
 import { AuthMenu } from "../AuthMenu";
 
 const { mockAuthState, signInMock } = vi.hoisted(() => ({
@@ -37,11 +37,7 @@ describe("AuthMenu", () => {
     mockAuthState.requireAuth = false;
     mockAuthState.user = null;
 
-    render(() => (
-      <Router>
-        <Route path="/" component={AuthMenu} />
-      </Router>
-    ));
+    render(() => <TestRouter routes={[{ path: "/", component: AuthMenu }]} />);
 
     expect(screen.getByTestId("header-sign-in")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign in to sync" })).toBeInTheDocument();
@@ -52,11 +48,7 @@ describe("AuthMenu", () => {
     mockAuthState.user = null;
     signInMock.mockClear();
 
-    render(() => (
-      <Router>
-        <Route path="/" component={AuthMenu} />
-      </Router>
-    ));
+    render(() => <TestRouter routes={[{ path: "/", component: AuthMenu }]} />);
 
     fireEvent.click(screen.getByTestId("header-sign-in"));
     expect(signInMock).toHaveBeenCalledTimes(1);
@@ -65,11 +57,7 @@ describe("AuthMenu", () => {
   it("names the account trigger by the visible display name (WCAG 2.5.3)", () => {
     mockAuthState.user = { id: "u1", email: "test@example.com", plan: "free" };
 
-    render(() => (
-      <Router>
-        <Route path="/" component={AuthMenu} />
-      </Router>
-    ));
+    render(() => <TestRouter routes={[{ path: "/", component: AuthMenu }]} />);
 
     // No aria-label: the name comes from the content, so it starts with the
     // visible display name. (jsdom loads no Tailwind, so both the visible and

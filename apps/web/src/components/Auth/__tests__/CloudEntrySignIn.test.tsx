@@ -1,4 +1,4 @@
-import { Route, Router } from "@solidjs/router";
+import { TestRouter } from "../../../test/router";
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../../../App";
@@ -47,16 +47,18 @@ vi.mock("@solidjs/router", async (importOriginal) => {
 
 function renderAppComposition() {
   return render(() => (
-    <Router>
-      <Route
-        path="*"
-        component={() => (
-          <App>
-            <div data-testid="protected-content">Protected</div>
-          </App>
-        )}
-      />
-    </Router>
+    <TestRouter
+      routes={[
+        {
+          path: "*",
+          component: () => (
+            <App>
+              <div data-testid="protected-content">Protected</div>
+            </App>
+          ),
+        },
+      ]}
+    />
   ));
 }
 
@@ -76,7 +78,9 @@ describe("Cloud entry sign-in (#589)", () => {
     await waitFor(() => expect(screen.getByTestId("cloud-entry-page")).toBeInTheDocument());
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("cloud-entry-signin"));
+    // App re-probes auth right after mounting, which briefly swaps the entry
+    // page for the loading spinner; wait for the page to come back.
+    fireEvent.click(await screen.findByTestId("cloud-entry-signin"));
 
     // The assertion that would have failed before the fix: state flipped, but no
     // dialog existed in the tree to render it.

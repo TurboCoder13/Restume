@@ -7,7 +7,8 @@
  * drag grid, and the contact/profile glyphs).
  */
 
-import { For, Show, type JSX } from "solid-js";
+import { For, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 
 /** mdi-plus — dashed "add" blocks. */
 export function PlusIcon(): JSX.Element {

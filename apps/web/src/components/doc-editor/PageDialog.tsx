@@ -7,7 +7,8 @@
  * Every write routes through `docEdits` (decision 4).
  */
 
-import { Show, type JSX } from "solid-js";
+import { Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Modal } from "../ui";
 import { updatePageMargin } from "./docEdits";
 import type { TemplateLayout } from "../../lib/docLayout";
@@ -82,10 +83,10 @@ function PageMarginField(props: { margin: number; enabled: boolean }): JSX.Eleme
             max={200}
             step={1}
             value={props.margin}
-            inputMode="numeric"
-            aria-disabled={!props.enabled || undefined}
+            inputmode="numeric"
+            aria-disabled={props.enabled ? undefined : "true"}
             aria-describedby={describedBy()}
-            readOnly={!props.enabled}
+            readonly={!props.enabled}
             data-testid="page-margin-input"
             class="focus-ring w-24 rounded-lg border border-border bg-surface px-2 py-1.5
               font-mono text-sm text-ink

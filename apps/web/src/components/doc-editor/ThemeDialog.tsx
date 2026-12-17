@@ -11,7 +11,8 @@
  * change is one undo entry.
  */
 
-import { For, Show, createSignal, type JSX } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Modal } from "../ui";
 import { getThemePresets } from "../../stores/themePresets";
 import { applyThemePreset, updateThemeColor } from "./docEdits";
@@ -91,7 +92,7 @@ function PresetGrid(props: {
                     : "border-border"
                 }`}
               aria-label={`Use ${preset.name} theme`}
-              aria-pressed={props.currentPresetId === preset.id}
+              aria-pressed={props.currentPresetId === preset.id ? "true" : "false"}
               title={preset.name}
               onClick={() => applyThemePreset(preset)}
             >
@@ -170,7 +171,7 @@ function ColorField(props: {
           id={inputId()}
           type="text"
           value={draft() ?? props.value}
-          maxLength={7}
+          maxlength={7}
           placeholder="#000000"
           class="focus-ring w-full rounded-lg border border-border bg-surface px-2 py-1.5
             font-mono text-xs uppercase"

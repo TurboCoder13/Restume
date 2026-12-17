@@ -1,18 +1,14 @@
+import { TestRouter } from "../../test/router";
 import { describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
 import { render, screen } from "@solidjs/testing-library";
-import { Route, Router } from "@solidjs/router";
 import { axeConfig } from "../../test/a11y";
 import Terms from "../Terms";
 import { TERMS_VERSION } from "../../lib/policies";
 
 describe("Terms page", () => {
   it("renders version and effective date", () => {
-    render(() => (
-      <Router>
-        <Route path="/" component={Terms} />
-      </Router>
-    ));
+    render(() => <TestRouter routes={[{ path: "/", component: Terms }]} />);
 
     expect(screen.getByTestId("terms-page")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Terms of Service" })).toBeInTheDocument();
@@ -28,11 +24,7 @@ describe("Terms page", () => {
 
 describe("Terms accessibility", () => {
   it("has no axe violations when rendered", async () => {
-    const { container } = render(() => (
-      <Router>
-        <Route path="/" component={Terms} />
-      </Router>
-    ));
+    const { container } = render(() => <TestRouter routes={[{ path: "/", component: Terms }]} />);
 
     expect(await axe(container, axeConfig)).toHaveNoViolations();
   });

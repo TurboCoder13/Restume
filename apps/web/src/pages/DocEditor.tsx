@@ -14,15 +14,8 @@
  * retired the form builder and its `?ff=form-builder` escape hatch).
  */
 
-import {
-  Show,
-  Suspense,
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  lazy,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, lazy, Loading, onFlush, Show } from "solid-js";
+import { createRefetchable } from "../lib/refetchable";
 import { useNavigate, useParams } from "@solidjs/router";
 import { Button, Spinner, toast } from "../components/ui";
 import {
@@ -146,11 +139,10 @@ export default function DocEditor() {
 
   useNavigationGuard(() => store.isDirty);
 
-  // A rejected resource rethrows on read, which would tear down the whole app
-  // via `AppErrorBoundary`. An unreachable template endpoint is exactly what
-  // FALLBACK_TEMPLATE_LAYOUT exists for, so absorb the failure into an empty
-  // map and let the lookup below fall back.
-  const [layouts] = createResource(async () => {
+  // An unreachable template endpoint is exactly what FALLBACK_TEMPLATE_LAYOUT
+  // exists for, so absorb the failure into an empty map and let the lookup
+  // below fall back.
+  const { value: layouts } = createRefetchable(async () => {
     try {
       return await fetchTemplateLayouts();
     } catch {
@@ -181,32 +173,47 @@ export default function DocEditor() {
   const [sheetInteractive, setSheetInteractive] = createSignal(true);
   let modeInitializedFor: string | null = null;
 
-  createEffect(() => {
-    const resume = store.resume;
-    if (!resume || isLoading()) return;
-    const id = store.id;
-    if (id === null || modeInitializedFor === id) return;
-    modeInitializedFor = id;
-    setMode(isBlankResume(resume) ? "edit" : "done");
-  });
+  createEffect(
+    () => {
+      const resume = store.resume;
+      if (!resume || isLoading()) return null;
+      const id = store.id;
+      if (id === null || modeInitializedFor === id) return null;
+      return { id, blank: isBlankResume(resume) };
+    },
+    (next) => {
+      if (!next || modeInitializedFor === next.id) return;
+      modeInitializedFor = next.id;
+      setMode(next.blank ? "edit" : "done");
+    },
+  );
 
   // One-time legacy migration (#786): a resume whose rich fields are still
   // TipTap HTML is converted to markdown on open, through a store action so
   // autosave persists the migrated form. The stamp `applyContentMigration`
   // writes is what keeps this from ever running twice.
-  createEffect(() => {
-    const resume = store.resume;
-    if (!resume || isLoading() || loadError() !== null) return;
-    if (!needsContentMigration(resume)) return;
-    try {
-      resumeStore.applyContentMigration(migrateResumeContentToMarkdown(resume));
-    } catch (error) {
-      // A conversion failure must degrade to showing the legacy content, not
-      // take down the editor; the resume stays unstamped so a fixed build
-      // retries the migration on the next open.
-      console.warn("Legacy content migration failed; keeping original content", error);
-    }
-  });
+  createEffect(
+    () => {
+      const resume = store.resume;
+      if (!resume || isLoading() || loadError() !== null) return null;
+      return needsContentMigration(resume) ? resume : null;
+    },
+    (resume) => {
+      if (!resume) return;
+      // The store action flushes its write, which an effect callback cannot
+      // do; apply it right after this flush instead.
+      onFlush(() => {
+        try {
+          resumeStore.applyContentMigration(migrateResumeContentToMarkdown(resume));
+        } catch (error) {
+          // A conversion failure must degrade to showing the legacy content, not
+          // take down the editor; the resume stays unstamped so a fixed build
+          // retries the migration on the next open.
+          console.warn("Legacy content migration failed; keeping original content", error);
+        }
+      });
+    },
+  );
 
   return (
     <div class="h-[calc(100vh-3.5rem)] flex flex-col">
@@ -501,19 +508,19 @@ export default function DocEditor() {
 
       {/* Modals — loaded on demand. */}
       <Show when={ui.modal === "import"}>
-        <Suspense fallback={null}>
+        <Loading fallback={null}>
           <ImportModal />
-        </Suspense>
+        </Loading>
       </Show>
       <Show when={ui.modal === "export"}>
-        <Suspense fallback={null}>
+        <Loading fallback={null}>
           <ExportModal />
-        </Suspense>
+        </Loading>
       </Show>
       <Show when={ui.modal === "versionHistory"}>
-        <Suspense fallback={null}>
+        <Loading fallback={null}>
           <VersionHistory />
-        </Suspense>
+        </Loading>
       </Show>
     </div>
   );
@@ -540,7 +547,7 @@ function SurfaceEdgeTab(props: SurfaceEdgeTabProps) {
       type="button"
       data-testid={props.testId}
       aria-haspopup="dialog"
-      aria-expanded={props.expanded}
+      aria-expanded={props.expanded ? "true" : "false"}
       onClick={() => props.onToggle()}
       class={`focus-ring absolute top-1/2 z-10 -translate-y-1/2 border border-border bg-paper
         px-1.5 py-4 font-mono text-xs uppercase tracking-wider text-stone shadow-sm

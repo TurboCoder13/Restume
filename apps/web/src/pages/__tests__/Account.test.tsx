@@ -1,8 +1,8 @@
+import { TestRouter } from "../../test/router";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { axeConfig } from "../../test/a11y";
-import { Route, Router } from "@solidjs/router";
 import Account from "../Account";
 
 const { mockAuthState, signInMock, signOutMock } = vi.hoisted(() => ({
@@ -59,11 +59,7 @@ vi.mock("../../components/ui", async (importOriginal) => {
 });
 
 function renderAccount() {
-  return render(() => (
-    <Router>
-      <Route path="/" component={Account} />
-    </Router>
-  ));
+  return render(() => <TestRouter routes={[{ path: "/", component: Account }]} />);
 }
 
 describe("Account page", () => {

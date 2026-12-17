@@ -1,10 +1,11 @@
-import { type ParentComponent, Show } from "solid-js";
-import { A, useLocation } from "@solidjs/router";
+import { Loading, type ParentComponent, Show } from "solid-js";
+import { useLocation } from "@solidjs/router";
 import { useOnline } from "../../hooks/useOnline";
 import { formatShortcut } from "../../hooks/useHotkeys";
 import { resumeStore } from "../../stores/resume";
 import { HOME_SIDEBAR_ID, homeSidebarOpen, toggleHomeSidebar } from "../../stores/homeSidebar";
 import { uiStore } from "../../stores/ui";
+import { Spinner } from "../ui";
 import { EditorThemeSelector } from "../ui/EditorThemeSelector";
 import { AuthMenu } from "../Auth/AuthMenu";
 
@@ -40,8 +41,8 @@ export const AppShell: ParentComponent = (props) => {
                 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 aria-label="Toggle sidebar"
                 title="Toggle scope sidebar"
-                aria-pressed={homeSidebarOpen()}
-                aria-expanded={homeSidebarOpen()}
+                aria-pressed={homeSidebarOpen() ? "true" : "false"}
+                aria-expanded={homeSidebarOpen() ? "true" : "false"}
                 aria-controls={HOME_SIDEBAR_ID}
                 onClick={() => toggleHomeSidebar()}
                 data-testid="utility-sidebar-toggle"
@@ -65,7 +66,7 @@ export const AppShell: ParentComponent = (props) => {
 
             {/* Logo */}
             <nav aria-label="Primary" class="flex-shrink-0">
-              <A href="/" class="flex items-center gap-2 group">
+              <a href="/" class="flex items-center gap-2 group">
                 <div
                   class="w-8 h-8 bg-ink rounded flex items-center justify-center"
                   aria-hidden="true"
@@ -78,7 +79,7 @@ export const AppShell: ParentComponent = (props) => {
                 >
                   Rustume
                 </span>
-              </A>
+              </a>
             </nav>
           </div>
 
@@ -140,11 +141,20 @@ export const AppShell: ParentComponent = (props) => {
       {/* Main Content */}
       <main
         id="main-content"
-        class="flex-1"
-        classList={{ "min-h-0 overflow-hidden": isEditor() }}
+        class={["flex-1", { "min-h-0 overflow-hidden": isEditor() }]}
         tabindex={-1}
       >
-        {props.children}
+        {/* Route pages are lazy chunks; without a boundary here the first
+            load of a page would hold the whole shell, header included. */}
+        <Loading
+          fallback={
+            <div class="flex justify-center py-16">
+              <Spinner class="h-6 w-6 text-accent" ariaLabel="Loading page" />
+            </div>
+          }
+        >
+          {props.children}
+        </Loading>
       </main>
 
       {/* Footer — hidden on editor to avoid document scroll jumps when
@@ -154,15 +164,15 @@ export const AppShell: ParentComponent = (props) => {
           class="border-t border-border px-4 py-4 text-center text-xs text-stone"
           data-print-hide
         >
-          <A href="/terms" class="hover:text-ink underline">
+          <a href="/terms" class="hover:text-ink underline">
             Terms of Service
-          </A>
+          </a>
           <span class="mx-2" aria-hidden="true">
             ·
           </span>
-          <A href="/privacy" class="hover:text-ink underline">
+          <a href="/privacy" class="hover:text-ink underline">
             Privacy Policy
-          </A>
+          </a>
         </footer>
       </Show>
     </div>

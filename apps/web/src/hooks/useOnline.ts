@@ -1,21 +1,21 @@
-import { createSignal, onMount, onCleanup } from "solid-js";
+import { createSignal, onSettled } from "solid-js";
 
 export function useOnline() {
   const [isOnline, setIsOnline] = createSignal(
     typeof navigator !== "undefined" ? navigator.onLine : true,
   );
 
-  onMount(() => {
+  onSettled(() => {
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
 
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
 
-    onCleanup(() => {
+    return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
-    });
+    };
   });
 
   return isOnline;

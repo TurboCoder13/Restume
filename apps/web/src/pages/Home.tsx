@@ -1,4 +1,4 @@
-import { Suspense, createMemo, lazy } from "solid-js";
+import { createMemo, lazy, Loading } from "solid-js";
 import { CommandPalette, type CommandAction } from "../components/ui";
 import { formatShortcut, useHotkeys, type Shortcut } from "../hooks/useHotkeys";
 import { usePageTitle } from "../hooks/usePageTitle";
@@ -121,9 +121,9 @@ export default function Home() {
 
       <CommandPalette actions={commandActions()} />
 
-      <Suspense fallback={null}>
+      <Loading fallback={null}>
         <ImportModal createAndOpen />
-      </Suspense>
+      </Loading>
     </>
   );
 }

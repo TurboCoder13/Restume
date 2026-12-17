@@ -1,4 +1,4 @@
-import { unwrap } from "solid-js/store";
+import { snapshot } from "solid-js";
 import type { ResumeData } from "../wasm/types";
 
 export type UndoRecorder = (previous: ResumeData) => void;
@@ -14,6 +14,6 @@ export function setUndoRecorder(recorder: UndoRecorder | null): void {
 export function recordUndo(previous: ResumeData | null): void {
   if (!previous || !undoRecorder) return;
   // `previous` is usually the live Solid store proxy; `structuredClone` throws
-  // a DataCloneError on proxies, so unwrap to the raw tree first.
-  undoRecorder(structuredClone(unwrap(previous)));
+  // a DataCloneError on proxies, so snapshot to the raw tree first.
+  undoRecorder(structuredClone(snapshot(previous)));
 }

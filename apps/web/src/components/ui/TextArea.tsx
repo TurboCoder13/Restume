@@ -1,5 +1,5 @@
 import { TextField } from "@kobalte/core/text-field";
-import { splitProps, Show } from "solid-js";
+import { Show } from "solid-js";
 
 export interface TextAreaProps {
   label?: string;
@@ -16,57 +16,43 @@ export interface TextAreaProps {
 }
 
 export function TextArea(props: TextAreaProps) {
-  const [local, _others] = splitProps(props, [
-    "label",
-    "description",
-    "error",
-    "placeholder",
-    "value",
-    "onInput",
-    "onChange",
-    "disabled",
-    "required",
-    "rows",
-    "class",
-  ]);
-
   return (
     <TextField
-      class={`flex flex-col gap-1.5 ${local.class || ""}`}
-      value={local.value}
-      onChange={local.onChange}
-      disabled={local.disabled}
-      required={local.required}
-      validationState={local.error ? "invalid" : "valid"}
+      class={`flex flex-col gap-1.5 ${props.class || ""}`}
+      value={props.value}
+      onChange={props.onChange}
+      disabled={props.disabled}
+      required={props.required}
+      validationState={props.error ? "invalid" : "valid"}
     >
-      <Show when={local.label}>
+      <Show when={props.label}>
         <TextField.Label class="font-mono text-xs uppercase tracking-wider text-stone">
-          {local.label}
-          {local.required && <span class="text-accent ml-0.5">*</span>}
+          {props.label}
+          {props.required && <span class="text-accent ml-0.5">*</span>}
         </TextField.Label>
       </Show>
 
       <TextField.TextArea
-        placeholder={local.placeholder}
-        rows={local.rows || 4}
-        required={local.required}
-        onInput={(e) => local.onInput?.(e.currentTarget.value)}
+        placeholder={props.placeholder}
+        rows={props.rows || 4}
+        required={props.required}
+        onInput={(e) => props.onInput?.(e.currentTarget.value)}
         class={`w-full px-3 py-2 bg-paper border border-border rounded-lg font-body text-ink resize-y
           placeholder:text-stone/50
           focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent
           disabled:bg-surface disabled:text-stone disabled:cursor-not-allowed
           transition-colors duration-150
-          ${local.error ? "border-red-500 focus:border-red-500 focus:ring-red-500" : ""}`}
+          ${props.error ? "border-red-500 focus:border-red-500 focus:ring-red-500" : ""}`}
       />
 
-      <Show when={local.description && !local.error}>
+      <Show when={props.description && !props.error}>
         <TextField.Description class="text-xs text-stone">
-          {local.description}
+          {props.description}
         </TextField.Description>
       </Show>
 
-      <Show when={local.error}>
-        <TextField.ErrorMessage class="text-xs text-red-600">{local.error}</TextField.ErrorMessage>
+      <Show when={props.error}>
+        <TextField.ErrorMessage class="text-xs text-red-600">{props.error}</TextField.ErrorMessage>
       </Show>
     </TextField>
   );

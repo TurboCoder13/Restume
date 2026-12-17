@@ -1,5 +1,4 @@
-import { For, Show } from "solid-js";
-import { A } from "@solidjs/router";
+import { createSignal, For, Show } from "solid-js";
 import { Spinner } from "../../components/ui";
 import type { TextSegment } from "../../lib/resumeSearch";
 import { HomeLayout } from "../../lib/homeLayout";
@@ -55,7 +54,7 @@ function ResumeActions(props: { home: HomePageModel; resume: ResumeListItem }) {
         disabled={home.lockingId() === resume().id || home.actionsBusy()}
         title={resume().locked ? "Unlock" : "Lock"}
         aria-label={resume().locked ? "Unlock resume" : "Lock resume"}
-        aria-busy={home.lockingId() === resume().id}
+        aria-busy={home.lockingId() === resume().id ? "true" : "false"}
       >
         <LockIcon locked={Boolean(resume().locked)} />
       </button>
@@ -138,7 +137,7 @@ function ResumeActions(props: { home: HomePageModel; resume: ResumeListItem }) {
           </svg>
         </Show>
       </button>
-      <A href={`/edit/${resume().id}`} class="p-1" aria-label={`Edit ${resume().name}`}>
+      <a href={`/edit/${resume().id}`} class="p-1" aria-label={`Edit ${resume().name}`}>
         <svg
           class="w-5 h-5 text-stone group-hover:text-accent transition-colors motion-reduce:transition-none"
           fill="none"
@@ -148,7 +147,7 @@ function ResumeActions(props: { home: HomePageModel; resume: ResumeListItem }) {
         >
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
         </svg>
-      </A>
+      </a>
     </div>
   );
 }
@@ -177,6 +176,20 @@ export function HomeResumeCard(props: {
   const isGallery = () => props.variant === HomeLayout.Gallery;
   const isList = () => props.variant === HomeLayout.List;
 
+  // The folder just picked, shown until its save settles. Solid 2 rewrites
+  // every `selected` binding when the select's `disabled` flips at the start
+  // of the save, which would otherwise snap the control back to the old
+  // folder until the list catches up.
+  const [pendingFolder, setPendingFolder] = createSignal<string | null>();
+  const shownFolder = (): string => {
+    const pending = pendingFolder();
+    return (pending === undefined ? resume().folder : pending) ?? "";
+  };
+  const assignFolder = (folder: string | null): void => {
+    setPendingFolder(folder);
+    void home.handleAssignFolder(resume().id, folder).finally(() => setPendingFolder(undefined));
+  };
+
   /**
    * Filing control. A select rather than the freeform input tags use, because a
    * resume is in exactly one folder or none — the control should not suggest
@@ -196,14 +209,14 @@ export function HomeResumeCard(props: {
         }
         data-testid="resume-folder-select"
         onClick={(e) => e.stopPropagation()}
-        onChange={(e) => void home.handleAssignFolder(resume().id, e.currentTarget.value || null)}
+        onChange={(e) => assignFolder(e.currentTarget.value || null)}
       >
-        <option value="" selected={!resume().folder}>
+        <option value="" selected={shownFolder() === ""}>
           Unfiled
         </option>
         <For each={home.allFolders()}>
           {(folder) => (
-            <option value={folder} selected={resume().folder === folder}>
+            <option value={folder} selected={shownFolder() === folder}>
               /{folder}
             </option>
           )}
@@ -428,14 +441,14 @@ export function HomeResumeCard(props: {
     >
       <div class="border-b border-border bg-paper pb-3">
         <WindowBar resume={resume()} />
-        <A
+        <a
           href={`/edit/${resume().id}`}
           class="block px-3"
           aria-label={`Open ${resume().name}`}
           tabindex={-1}
         >
           <DocumentPreview resume={resume()} size="card" />
-        </A>
+        </a>
       </div>
 
       <div class="px-3.5 pt-3 min-w-0">
@@ -445,13 +458,13 @@ export function HomeResumeCard(props: {
               <LockIcon locked class="w-3 h-3 flex-shrink-0 text-gold" />
               <span class="sr-only">Locked</span>
             </Show>
-            <A
+            <a
               href={`/edit/${resume().id}`}
               class="font-display text-[0.95rem] font-semibold tracking-tight text-ink
                 group-hover:text-accent transition-colors motion-reduce:transition-none truncate"
             >
               <HighlightedText segments={props.nameSegments} />
-            </A>
+            </a>
           </h3>
         </Show>
         <Show when={resume().headline?.trim()}>
@@ -487,14 +500,14 @@ export function HomeResumeCard(props: {
         <Show when={resume().locked}>
           <span class="absolute right-2.5 top-9 z-10">{lockedChip()}</span>
         </Show>
-        <A
+        <a
           href={`/edit/${resume().id}`}
           class="block px-3.5 pb-3.5"
           aria-label={`Open ${resume().name}`}
           tabindex={-1}
         >
           <DocumentPreview resume={resume()} size="page" />
-        </A>
+        </a>
         <div
           class="absolute inset-x-0 bottom-0 z-10 flex justify-center bg-linear-to-t
             from-paper via-paper/85 to-transparent px-3 pb-3 pt-8 opacity-0
@@ -516,13 +529,13 @@ export function HomeResumeCard(props: {
         >
           <div class="flex items-baseline gap-2 min-w-0">
             <h3 class="min-w-0 truncate">
-              <A
+              <a
                 href={`/edit/${resume().id}`}
                 class="font-display text-[0.95rem] font-semibold tracking-tight text-ink
                   group-hover:text-accent transition-colors motion-reduce:transition-none"
               >
                 <HighlightedText segments={props.nameSegments} />
-              </A>
+              </a>
             </h3>
             <span class="ml-auto flex-shrink-0 font-mono text-[10px] uppercase tracking-wider text-stone">
               {formatUpdatedAt(resume().updatedAt)}
@@ -558,7 +571,7 @@ export function HomeResumeCard(props: {
             </div>
           }
         >
-          <A href={`/edit/${resume().id}`} class="flex items-center gap-3 min-w-0">
+          <a href={`/edit/${resume().id}`} class="flex items-center gap-3 min-w-0">
             {docIcon(true)}
             <div class="min-w-0 flex-1">
               <h3 class="font-display text-lg font-semibold text-ink group-hover:text-accent transition-colors motion-reduce:transition-none flex items-center gap-2 min-w-0 leading-snug">
@@ -581,7 +594,7 @@ export function HomeResumeCard(props: {
                 Updated {formatUpdatedAt(resume().updatedAt)}
               </p>
             </div>
-          </A>
+          </a>
         </Show>
 
         {tagRow()}

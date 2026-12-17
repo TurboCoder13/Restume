@@ -33,6 +33,12 @@ async function addCustomSection(page: Page, panel: Locator, title: string): Prom
   const dialog = page.getByRole("dialog", { name: "Add section" });
   await dialog.getByRole("textbox", { name: "Section title" }).fill(title);
   await dialog.getByRole("button", { name: "Add section" }).click();
+  // The dialog finishes its exit transition before it unmounts, and until it
+  // is detached it stays the top layer and would take the Escape meant for
+  // the panel. Hidden is not enough: wait for it to leave the DOM.
+  await expect(page.getByRole("dialog", { name: "Add section", includeHidden: true })).toHaveCount(
+    0,
+  );
 }
 
 test.describe("custom sections from the panel", () => {

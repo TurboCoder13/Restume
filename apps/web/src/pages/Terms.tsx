@@ -1,4 +1,3 @@
-import { A } from "@solidjs/router";
 import { TERMS_VERSION, formatPolicyEffectiveDate } from "../lib/policies";
 
 function DraftBanner() {
@@ -93,9 +92,9 @@ export default function Terms() {
 
         <p class="text-stone">
           See also our{" "}
-          <A href="/privacy" class="underline hover:text-ink">
+          <a href="/privacy" class="underline hover:text-ink">
             Privacy Policy
-          </A>
+          </a>
           .
         </p>
       </div>

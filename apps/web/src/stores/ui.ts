@@ -1,4 +1,4 @@
-import { createStore } from "solid-js/store";
+import { createSyncStore } from "../lib/syncStore";
 
 export type ModalType = "import" | "export" | "commandPalette" | "versionHistory" | null;
 
@@ -6,7 +6,7 @@ export interface UiStore {
   modal: ModalType;
 }
 
-const [uiState, setUiState] = createStore<UiStore>({
+const [uiState, setUiState] = createSyncStore<UiStore>({
   modal: null,
 });
 
@@ -15,11 +15,15 @@ export function useUiStore() {
     store: uiState,
 
     openModal(modal: ModalType) {
-      setUiState("modal", modal);
+      setUiState((s) => {
+        s.modal = modal;
+      });
     },
 
     closeModal() {
-      setUiState("modal", null);
+      setUiState((s) => {
+        s.modal = null;
+      });
     },
   };
 }

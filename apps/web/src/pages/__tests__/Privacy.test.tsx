@@ -1,18 +1,14 @@
+import { TestRouter } from "../../test/router";
 import { describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
 import { render, screen } from "@solidjs/testing-library";
-import { Route, Router } from "@solidjs/router";
 import { axeConfig } from "../../test/a11y";
 import Privacy from "../Privacy";
 import { PRIVACY_VERSION } from "../../lib/policies";
 
 describe("Privacy page", () => {
   it("renders version and effective date", () => {
-    render(() => (
-      <Router>
-        <Route path="/" component={Privacy} />
-      </Router>
-    ));
+    render(() => <TestRouter routes={[{ path: "/", component: Privacy }]} />);
 
     expect(screen.getByTestId("privacy-page")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Privacy Policy" })).toBeInTheDocument();
@@ -28,11 +24,7 @@ describe("Privacy page", () => {
 
 describe("Privacy accessibility", () => {
   it("has no axe violations when rendered", async () => {
-    const { container } = render(() => (
-      <Router>
-        <Route path="/" component={Privacy} />
-      </Router>
-    ));
+    const { container } = render(() => <TestRouter routes={[{ path: "/", component: Privacy }]} />);
 
     expect(await axe(container, axeConfig)).toHaveNoViolations();
   });

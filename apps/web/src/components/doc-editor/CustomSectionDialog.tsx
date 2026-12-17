@@ -6,7 +6,8 @@
  * creating a section stays one undo entry.
  */
 
-import { createEffect, createSignal, type JSX } from "solid-js";
+import { createEffect, createSignal } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Button, Input, Modal } from "../ui";
 import { addCustomSection, renameSection } from "./docEdits";
 
@@ -24,10 +25,13 @@ export function CustomSectionDialog(props: CustomSectionDialogProps): JSX.Elemen
 
   const isCreating = () => props.sectionId === undefined;
 
-  createEffect(() => {
-    if (!props.open) return;
-    setDraft(props.name ?? "");
-  });
+  // Reseed whenever the dialog is open and its name changes (including on open).
+  createEffect(
+    () => (props.open ? (props.name ?? "") : null),
+    (name) => {
+      if (name !== null) setDraft(name);
+    },
+  );
 
   function save(): void {
     const name = draft().trim();

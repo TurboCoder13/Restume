@@ -123,7 +123,10 @@ COPY scripts/ci/docker/install-cargo-binstall.sh /tmp/install-cargo-binstall.sh
 # recreate the rustc peak this stage is meant to avoid. Both architectures
 # publish musl artifacts; --disable-strategies compile fails closed if the
 # wasm-bindgen prebuilt disappears.
-RUN apk add --no-cache musl-dev bash unzip ca-certificates curl && \
+# nodejs runs Vite (bun follows its `#!/usr/bin/env node` shebang): Solid 2's
+# compiler ships no musl binary, and its WASI fallback needs Node's
+# `node:wasi`, which Bun does not fully implement.
+RUN apk add --no-cache musl-dev bash unzip ca-certificates curl nodejs && \
     update-ca-certificates && \
     rustup target add wasm32-unknown-unknown && \
     bash /tmp/install-wasm-pack.sh && \

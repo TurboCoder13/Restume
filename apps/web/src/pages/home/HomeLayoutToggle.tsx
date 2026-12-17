@@ -1,5 +1,5 @@
 import { For } from "solid-js";
-import type { JSX } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { HomeLayout } from "../../lib/homeLayout";
 
 function ListIcon() {
@@ -84,7 +84,7 @@ export function HomeLayoutToggle(props: {
                 ? "bg-paper text-ink shadow-soft"
                 : "text-stone hover:text-ink"
             }`}
-            aria-pressed={props.layout === option.layout}
+            aria-pressed={props.layout === option.layout ? "true" : "false"}
             aria-label={`${option.label} view`}
             title={option.label}
             data-testid={option.testId}

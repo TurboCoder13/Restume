@@ -1,8 +1,9 @@
+import { TestRouter } from "../../test/router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
-import { MemoryRouter, Route, createMemoryHistory } from "@solidjs/router";
-import { Suspense, type Component } from "solid-js";
+import { memoryHistory } from "@solidjs/router";
+import { type Component, Loading } from "solid-js";
 import { axeConfig } from "../../test/a11y";
 import {
   enterEditMode,
@@ -73,15 +74,12 @@ vi.mock("../../stores/auth", () => ({
 }));
 
 function renderAt(component: Component) {
-  const history = createMemoryHistory();
-  history.set({ value: `/edit/${resumeId.value}`, scroll: false, replace: true });
+  const history = memoryHistory(`/edit/${resumeId.value}`);
 
   return render(() => (
-    <Suspense fallback={<p>Loading route</p>}>
-      <MemoryRouter history={history}>
-        <Route path="/edit/:id" component={component} />
-      </MemoryRouter>
-    </Suspense>
+    <Loading fallback={<p>Loading route</p>}>
+      <TestRouter routes={[{ path: "/edit/:id", component: component }]} history={history} />
+    </Loading>
   ));
 }
 

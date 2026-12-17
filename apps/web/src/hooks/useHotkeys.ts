@@ -1,4 +1,4 @@
-import { onCleanup, onMount } from "solid-js";
+import { onSettled } from "solid-js";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
 
@@ -65,11 +65,8 @@ export function useHotkeys(shortcuts: Shortcut[]) {
     }
   }
 
-  onMount(() => {
+  onSettled(() => {
     document.addEventListener("keydown", handler);
-  });
-
-  onCleanup(() => {
-    document.removeEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
   });
 }

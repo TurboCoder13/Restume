@@ -10,7 +10,8 @@
  * dialog owns the draft and commits once, on save.
  */
 
-import { For, Show, createSignal, type JSX } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 
 const DEFAULT_HINT = "Press Enter to add. Shown as chips on the resume.";
 

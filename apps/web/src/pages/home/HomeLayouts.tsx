@@ -32,7 +32,7 @@ function TagFilters(props: { home: HomePageModel }) {
         <button
           type="button"
           class={tagChipClass(home.scope().kind === "all")}
-          aria-pressed={home.scope().kind === "all"}
+          aria-pressed={home.scope().kind === "all" ? "true" : "false"}
           onClick={() => home.setScope(SCOPE_ALL)}
         >
           All
@@ -42,7 +42,7 @@ function TagFilters(props: { home: HomePageModel }) {
             <button
               type="button"
               class={tagChipClass(isSameScope(home.scope(), tagScope(tag)))}
-              aria-pressed={isSameScope(home.scope(), tagScope(tag))}
+              aria-pressed={isSameScope(home.scope(), tagScope(tag)) ? "true" : "false"}
               onClick={() => home.setScope(tagScope(tag))}
             >
               {tag}
@@ -63,8 +63,8 @@ function SidebarToggle(props: { home: HomePageModel }) {
       class={iconButtonClass}
       aria-label="Toggle sidebar"
       title="Toggle scope sidebar"
-      aria-pressed={home.sidebarOpen()}
-      aria-expanded={home.sidebarOpen()}
+      aria-pressed={home.sidebarOpen() ? "true" : "false"}
+      aria-expanded={home.sidebarOpen() ? "true" : "false"}
       aria-controls={HOME_SIDEBAR_ID}
       onClick={() => home.toggleSidebar()}
       data-testid="home-sidebar-toggle"
@@ -88,12 +88,14 @@ function LibraryToolbar(props: { home: HomePageModel }) {
   return (
     <div class="w-full space-y-3" data-testid="home-library-chrome">
       <div
-        class="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2"
+        class={[
+          "flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2",
+          { "opacity-60 pointer-events-none": home.loading() && hasResumes() },
+        ]}
         role="toolbar"
         aria-label="Resume library tools"
         data-testid="resume-library-toolbar"
-        aria-busy={home.loading() && hasResumes()}
-        classList={{ "opacity-60 pointer-events-none": home.loading() && hasResumes() }}
+        aria-busy={home.loading() && hasResumes() ? "true" : "false"}
       >
         <div class="flex items-center gap-2">
           <Button size="sm" class="h-9" onClick={home.handleNew} data-testid="home-create-resume">
@@ -372,8 +374,8 @@ export function HomePageLayout(props: { home: HomePageModel }) {
 
   // `inert` is set through the DOM API so it always lands as an attribute,
   // which is what removes the covered subtree from the tab order.
-  createEffect(() => {
-    library?.toggleAttribute("inert", isDrawer());
+  createEffect(isDrawer, (drawer) => {
+    library?.toggleAttribute("inert", drawer);
   });
 
   return (
@@ -395,10 +397,12 @@ export function HomePageLayout(props: { home: HomePageModel }) {
         {/* While the drawer covers the library, keep the covered content out of
             the tab order instead of letting focus wander behind the scrim. */}
         <div
-          ref={(el) => (library = el)}
+          ref={(el) => {
+            library = el;
+          }}
           class="min-w-0 flex-1 px-4 pt-4 pb-16"
           data-testid="home-library"
-          aria-hidden={isDrawer() || undefined}
+          aria-hidden={isDrawer() ? "true" : undefined}
         >
           <StatusStrip home={home} />
 

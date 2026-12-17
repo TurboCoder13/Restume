@@ -1,5 +1,6 @@
 import { Accordion as KobalteAccordion } from "@kobalte/core/accordion";
-import { type ParentComponent, type JSX, For, Show } from "solid-js";
+import { For, type ParentComponent, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 
 export interface AccordionItemData {
   value: string;

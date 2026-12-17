@@ -18,7 +18,8 @@
  * entirely blank are dropped.
  */
 
-import { For, Match, Show, Switch, createEffect, createSignal, on, type JSX } from "solid-js";
+import { createEffect, createSignal, For, Match, Show, Switch } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Button, Input, Modal, TextArea } from "../ui";
 import { emptyItemFor } from "../../lib/docLayout";
 import { profileHrefMatches, profileUrlFor } from "../../lib/profileUrls";
@@ -122,34 +123,36 @@ export function ItemDialog(props: ItemDialogProps): JSX.Element {
 
   let body: HTMLDivElement | undefined;
 
+  /** The draft a fresh open starts from. */
+  function seedDraft(): Record<string, unknown> {
+    const seed = props.item ?? (emptyItemFor(props.sectionId) as Record<string, unknown> | null);
+    const next = { ...(seed ?? {}) };
+    // A level-0 item — fresh or pre-modal legacy data — seeds at the UI
+    // default rather than the schema's 0, so the picker opens with a
+    // selection that matches what save would write anyway (spec §4.2;
+    // save clamps 0 to the default).
+    if (hasLevel() && asLevel(next.level) === 0) next.level = DEFAULT_LEVEL;
+    // Normalise custom-field rows once, at seeding — normalising per
+    // render would hand the row editor fresh objects every keystroke and
+    // the recreated inputs would drop focus mid-word.
+    if (fields().some((spec) => spec.kind === "extraFields")) {
+      next.customFields = asCustomFields(next.customFields);
+    }
+    return next;
+  }
+
   // Reseed every time the dialog opens, so a cancelled edit leaves nothing
-  // behind for the next one. Tracked on `open` alone: the sheet rebuilds the
-  // item object as it redraws, and reseeding from that would throw away
-  // whatever the user had typed but not yet saved.
+  // behind for the next one. Only the closed-to-open transition seeds: the
+  // sheet rebuilds the item object as it redraws, and reseeding from that
+  // would throw away whatever the user had typed but not yet saved.
   createEffect(
-    on(
-      () => props.open,
-      (open) => {
-        if (!open) return;
-        const seed =
-          props.item ?? (emptyItemFor(props.sectionId) as Record<string, unknown> | null);
-        const next = { ...(seed ?? {}) };
-        // A level-0 item — fresh or pre-modal legacy data — seeds at the UI
-        // default rather than the schema's 0, so the picker opens with a
-        // selection that matches what save would write anyway (spec §4.2;
-        // save clamps 0 to the default).
-        if (hasLevel() && asLevel(next.level) === 0) next.level = DEFAULT_LEVEL;
-        // Normalise custom-field rows once, at seeding — normalising per
-        // render would hand the row editor fresh objects every keystroke and
-        // the recreated inputs would drop focus mid-word.
-        if (fields().some((spec) => spec.kind === "extraFields")) {
-          next.customFields = asCustomFields(next.customFields);
-        }
-        setDraft(next);
-        // The first field takes focus (spec §1.13).
-        queueMicrotask(() => body?.querySelector<HTMLElement>("input, textarea")?.focus());
-      },
-    ),
+    () => (props.open ? seedDraft() : null),
+    (seed, previous) => {
+      if (!seed || previous) return;
+      setDraft(seed);
+      // The first field takes focus (spec §1.13).
+      queueMicrotask(() => body?.querySelector<HTMLElement>("input, textarea")?.focus());
+    },
   );
 
   function setField(key: string, value: unknown): void {
@@ -302,14 +305,16 @@ export function ItemDialog(props: ItemDialogProps): JSX.Element {
                     <button
                       type="button"
                       role="radio"
-                      aria-checked={isSelected()}
+                      aria-checked={isSelected() ? "true" : "false"}
                       aria-label={`Level ${level} of 5`}
                       tabindex={isSelected() || (asLevel(value()) === 0 && level === 1) ? 0 : -1}
-                      class="flex flex-col items-center gap-0.5 rounded-lg border px-1 py-2"
-                      classList={{
-                        "border-accent bg-accent/10 text-ink": isSelected(),
-                        "border-border text-stone hover:border-accent/50": !isSelected(),
-                      }}
+                      class={[
+                        "flex flex-col items-center gap-0.5 rounded-lg border px-1 py-2",
+                        {
+                          "border-accent bg-accent/10 text-ink": isSelected(),
+                          "border-border text-stone hover:border-accent/50": !isSelected(),
+                        },
+                      ]}
                       onClick={() => setField(spec().key, level)}
                     >
                       <span class="font-body text-base font-semibold">{level}</span>

@@ -1,4 +1,4 @@
-import { Show, createMemo, createSignal, onCleanup, onMount } from "solid-js";
+import { createMemo, createSignal, onSettled, Show } from "solid-js";
 import { authStore } from "../../stores/auth";
 
 const COUNTDOWN_REFRESH_MS = 60_000;
@@ -22,9 +22,9 @@ export function SubscriptionBanner() {
   const { state } = authStore;
   const [now, setNow] = createSignal(Date.now());
 
-  onMount(() => {
+  onSettled(() => {
     const timer = window.setInterval(() => setNow(Date.now()), COUNTDOWN_REFRESH_MS);
-    onCleanup(() => window.clearInterval(timer));
+    return () => window.clearInterval(timer);
   });
 
   const grace = createMemo(() => {

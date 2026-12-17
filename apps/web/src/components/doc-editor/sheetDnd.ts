@@ -17,7 +17,7 @@
  *   rows claim their presses before the section card sees them.
  */
 
-import { createContext, useContext, type Accessor } from "solid-js";
+import { type Accessor, createContext, useContext } from "solid-js";
 import type { SectionPlacement } from "../../lib/docLayout";
 
 /** MIME type of an item-row drag (spec §2.4). */
@@ -74,11 +74,13 @@ export interface SheetDndValue {
   onSectionDrop: (sectionId: string, target: SectionDropTarget) => void;
 }
 
-export const SheetDndContext = createContext<SheetDndValue>();
+// `null` is the explicit "no sheet" value: a default-less Solid 2 context
+// throws when read outside its provider, and cards also render outside a sheet.
+export const SheetDndContext = createContext<SheetDndValue | null>(null);
 
 /** The surrounding sheet's drag channels; `null` outside a `DocSheet`. */
 export function useSheetDnd(): SheetDndValue | null {
-  return useContext(SheetDndContext) ?? null;
+  return useContext(SheetDndContext);
 }
 
 /**

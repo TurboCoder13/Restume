@@ -18,7 +18,8 @@
  * Every mutation routes through `docEdits` (decision 4).
  */
 
-import { For, Show, createSignal, type JSX } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Button, Drawer, Modal, Switch, TextArea } from "../ui";
 import { FIXED_SECTION_IDS, sectionTitle, sectionVisible } from "../../lib/docLayout";
 import { CustomSectionDialog } from "./CustomSectionDialog";

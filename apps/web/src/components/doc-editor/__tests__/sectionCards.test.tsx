@@ -11,6 +11,7 @@
 
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
+import { createStore, flush } from "solid-js";
 import { entryStep } from "../../../lib/docDnd";
 import {
   loadDocEditorFixture,
@@ -304,6 +305,29 @@ describe("document sheet structural chrome", () => {
       expect(sheet).toHaveAttribute("data-sheet-mode", "done");
       expect(sheet.querySelector(".doc-sheet__summary")).not.toBeNull();
       expect(sheet.querySelector(".doc-sheet__lang-desc")).not.toBeNull();
+    });
+
+    it("keeps the mode and chrome classes when the template class changes", () => {
+      // Solid 1 dropped `classList` classes whenever the `class` string
+      // re-rendered, so after any template or chrome change the sheet lost
+      // `doc-sheet--editing` and the chrome flags. The sheet baselines had
+      // captured that state.
+      const [state, setState] = createStore({ resume: structuredClone(resume) });
+      render(() => (
+        <DocSheet resume={state.resume} templateLayout={SIDEBAR_TEMPLATE} mode="edit" />
+      ));
+      const sheet = screen.getByTestId("doc-sheet");
+      expect(sheet.classList.contains("doc-sheet--editing")).toBe(true);
+
+      setState((draft) => {
+        draft.resume.metadata.template = "glalie";
+      });
+      flush();
+
+      expect(sheet.className).toContain("doc-sheet--tpl-glalie");
+      expect(sheet.classList.contains("doc-sheet--editing")).toBe(true);
+      expect(sheet.classList.contains("doc-sheet--done")).toBe(false);
+      expect(sheet.classList.contains("doc-sheet--justify-body")).toBe(true);
     });
 
     it("leaves other templates' Done-mode body start-aligned", () => {
@@ -803,10 +827,10 @@ describe("document sheet structural chrome", () => {
 
       fireEvent.mouseDown(source);
       fireEvent.dragStart(source, { dataTransfer });
-      target.dispatchEvent(dragEventAt("dragover", 135));
+      fireEvent(target, dragEventAt("dragover", 135));
       // Bottom half of the last row -> the after-slot marks "insert last".
       expect(target.querySelector(".doc-sheet__entry-slot--after")).not.toBeNull();
-      target.dispatchEvent(dragEventAt("drop", 135));
+      fireEvent(target, dragEventAt("drop", 135));
 
       expect(store.reorderSectionItem).toHaveBeenCalledExactlyOnceWith("experience", 0, 2);
       expect(writeCount()).toBe(1);

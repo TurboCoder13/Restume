@@ -1,4 +1,4 @@
-import { type Accessor, createEffect, onCleanup } from "solid-js";
+import { type Accessor, createEffect } from "solid-js";
 import { useBeforeLeave } from "@solidjs/router";
 
 /**
@@ -48,14 +48,13 @@ export function useNavigationGuard(isDirty: Accessor<boolean>) {
   });
 
   // Guard browser-level navigation (tab close, refresh)
-  createEffect(() => {
-    if (isDirty()) {
-      const handler = (e: BeforeUnloadEvent) => {
-        e.preventDefault();
-        e.returnValue = "";
-      };
-      window.addEventListener("beforeunload", handler);
-      onCleanup(() => window.removeEventListener("beforeunload", handler));
-    }
+  createEffect(isDirty, (dirty) => {
+    if (!dirty) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
   });
 }
