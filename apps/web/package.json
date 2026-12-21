@@ -47,7 +47,7 @@
     "axe-core": "4.14.1",
     "jsdom": "31.3.0",
     "oxlint": "1.98.0",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vitest": "5.1.2",
     "vitest-axe": "0.1.0",
     "fake-indexeddb": "6.2.9"
@@ -57,7 +57,7 @@
   },
   "overrides": {
     "playwright-core": "1.66.1",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "@rollup/plugin-terser": "^1.0.0",
     "@babel/plugin-transform-modules-systemjs": "^8.0.0",
     "brace-expansion": "^5.0.8",
